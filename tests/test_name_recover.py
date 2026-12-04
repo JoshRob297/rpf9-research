@@ -168,6 +168,88 @@ class TestNameRecoverSynthetic(unittest.TestCase):
         self.assertEqual(by_type["sgd5_shader_dxbc"]["inflated_bytes"], len(dxbc_body))
 
 
+class TestNameRecoverChunks(unittest.TestCase):
+    """A scan split by --start/--length must match the whole-file scan."""
+
+    @staticmethod
+    def _blob() -> bytes:
+        first = (
+            b'<?xml version="1.0" encoding="utf-8"?>'
+            b"<CDataFileMgr__ContentChangeSetDef>"
+            b"<filename>$(target)/data/alpha.rpf</filename>"
+            b"</CDataFileMgr__ContentChangeSetDef>"
+        )
+        second = (
+            b'<?xml version="1.0" encoding="utf-8"?>'
+            b'<CDataFileMgr__ContentDef>'
+            b"<id>beta_pack</id>"
+            b"</CDataFileMgr__ContentDef>"
+        )
+        dxbc_body = b"DXBC" + bytes(range(64))
+        dxbc_comp = _raw_deflate(dxbc_body)
+        sgd5_entry = b"PS_ChunkShader_0001_Wrapped\x00" + struct.pack(
+            "<B4I", 0x32, len(dxbc_comp), 0x11223344, len(dxbc_comp), len(dxbc_body)
+        ) + dxbc_comp
+        return (
+            b"\x00" * 64
+            + zlib.compress(first, 9)
+            + b"\x00" * 48
+            + zlib.compress(second, 9)
+            + b"\x00" * 16
+            + b"SGD5"
+            + b"\x00" * 16
+            + sgd5_entry
+        )
+
+    def test_split_scan_matches_full_scan(self) -> None:
+        blob = self._blob()
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "synthetic.bin"
+            path.write_bytes(blob)
+            full = name_recover.recover_file(path)
+            self.assertGreaterEqual(len(full), 3)
+            corte = len(blob) // 3
+            partes = name_recover.recover_file(path, start=0, length=corte)
+            partes += name_recover.recover_file(path, start=corte)
+        por_offset = {s["offset"]: s for s in full}
+        self.assertEqual({s["offset"] for s in partes}, set(por_offset))
+        for stream in partes:
+            self.assertEqual(stream, por_offset[stream["offset"]])
+            self.assertEqual(stream["offset_hex"], f"0x{stream['offset']:x}")
+
+    def test_report_carries_chunk_and_offsets_are_absolute(self) -> None:
+        blob = self._blob()
+        corte = len(blob) // 3
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "synthetic.bin"
+            path.write_bytes(blob)
+            report = name_recover.recover_path(path, start=corte)
+            full = name_recover.recover_path(path)
+        self.assertEqual(report["chunk"], {"start": corte, "length": None})
+        posteriores = [s for s in full["streams"] if s["offset"] >= corte]
+        self.assertTrue(posteriores)
+        self.assertEqual(
+            [s["offset"] for s in report["streams"]],
+            [s["offset"] for s in posteriores],
+        )
+
+    def test_out_of_range_window_is_empty_not_an_error(self) -> None:
+        blob = self._blob()
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "synthetic.bin"
+            path.write_bytes(blob)
+            total = name_recover.recover_path(path)["summary"]["total_streams"]
+            for kwargs, esperado in (
+                ({"start": len(blob) + 1}, 0),
+                ({"start": -10}, total),  # se acota a 0, sin limite superior
+                ({"start": 4, "length": -10}, 0),
+                ({"length": 0}, 0),
+            ):
+                with self.subTest(**kwargs):
+                    report = name_recover.recover_path(path, **kwargs)
+                    self.assertEqual(report["summary"]["total_streams"], esperado)
+
+
 class TestNameRecoverLabels(unittest.TestCase):
     """Provenance/confidence labels on synthetic streams (all names invented)."""
 

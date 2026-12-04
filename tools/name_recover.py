@@ -125,6 +125,11 @@ BINARY_TAG_STOPWORDS = frozenset(
 
 MAX_ZLIB_WINDOW = 4 * 1024 * 1024
 
+# Extra bytes read past the requested window so a stream that starts before the
+# edge can still be inflated whole. Same reasoning as MAX_ZLIB_WINDOW, applied
+# to the window boundary instead of the deflate stream.
+SOLAPE_TRAMO = 64 * 1024 * 1024
+
 # ---------------------------------------------------------------------------
 # Provenance labels
 #
@@ -511,11 +516,22 @@ def _inflate_zlib_at(data: bytes, mv: memoryview, idx: int) -> tuple[bytes, int]
     return None
 
 
-def _scan_sgd5_entries(data: bytes, file_name: str) -> list[dict[str, Any]]:
-    """Extract shader symbol entries and raw-deflate DXBC sizes from SGD5 shader tables."""
+def _scan_sgd5_entries(
+    data: bytes,
+    file_name: str,
+    base_offset: int = 0,
+    ventana: int | None = None,
+) -> list[dict[str, Any]]:
+    """Extract shader symbol entries and raw-deflate DXBC sizes from SGD5 shader tables.
+
+    Con `base_offset`/`ventana` los offsets del reporte quedan absolutos al
+    archivo y solo se emiten las entradas que empiezan dentro del tramo leido.
+    """
     entries: list[dict[str, Any]] = []
     n = len(data)
     for m in SGD5_SYM_RE.finditer(data):
+        if ventana is not None and m.start() >= ventana:
+            break
         sym = m.group(1).decode("ascii", errors="replace")
         hdr_off = m.end()
         if hdr_off + 17 > n:
@@ -547,11 +563,12 @@ def _scan_sgd5_entries(data: bytes, file_name: str) -> list[dict[str, Any]]:
             }
         ]
         full_paths, identifiers = _split_names(candidates)
+        offset = base_offset + m.start()
         entries.append(
             {
                 "file": file_name,
-                "offset": m.start(),
-                "offset_hex": f"0x{m.start():x}",
+                "offset": offset,
+                "offset_hex": f"0x{offset:x}",
                 "compressed_bytes": stored,
                 "inflated_bytes": inflated_bytes,
                 "stream_type": stream_type,
@@ -567,9 +584,24 @@ def _scan_sgd5_entries(data: bytes, file_name: str) -> list[dict[str, Any]]:
     return entries
 
 
-def recover_file(path: Path) -> list[dict[str, Any]]:
-    """Inflate streams in a single .bin or .rpf file and recover resource names."""
-    data = path.read_bytes()
+def recover_file(path: Path, start: int = 0, length: int | None = None) -> list[dict[str, Any]]:
+    """Inflate streams in a single .bin or .rpf file and recover resource names.
+
+    Con `start`/`length` solo se lee esa ventana del archivo (mas un solape para
+    los streams que cruzan el borde), que es lo que permite procesar contenedores
+    mayores que la memoria disponible. Los offsets del reporte son absolutos al
+    archivo, asi que partir un escaneo en tramos da el mismo resultado que
+    escanearlo completo.
+    """
+    total = path.stat().st_size
+    inicio = min(max(0, start), total)
+    limite = total if length is None else min(total, inicio + max(0, length))
+    solape = min(SOLAPE_TRAMO, max(0, total - limite))
+    with path.open("rb") as fh:
+        fh.seek(inicio)
+        data = fh.read((limite - inicio) + solape)
+    base = inicio
+    ventana = limite - inicio
     mv = memoryview(data)
     n = len(data)
     streams: list[dict[str, Any]] = []
@@ -578,6 +610,9 @@ def recover_file(path: Path) -> list[dict[str, Any]]:
     while pos < n:
         idx = data.find(b"\x78\xda", pos)
         if idx == -1:
+            break
+        if idx >= ventana:
+            # Ya esta en el solape: ese stream lo emite el tramo siguiente.
             break
         res = _inflate_zlib_at(data, mv, idx)
         if res is not None:
@@ -600,11 +635,12 @@ def recover_file(path: Path) -> list[dict[str, Any]]:
                 candidates = extract_from_container(out, source="raw_stream")
 
             full_paths, identifiers = _split_names(candidates)
+            offset = base + idx
             streams.append(
                 {
                     "file": path.name,
-                    "offset": idx,
-                    "offset_hex": f"0x{idx:x}",
+                    "offset": offset,
+                    "offset_hex": f"0x{offset:x}",
                     "compressed_bytes": comp_bytes,
                     "inflated_bytes": len(out),
                     "stream_type": stype,
@@ -623,7 +659,9 @@ def recover_file(path: Path) -> list[dict[str, Any]]:
 
     # Also extract SGD5 shader symbol entries (raw deflate DXBC following symbol\0 + 17B header)
     if b"SGD5" in data or b"_Wrapped" in data:
-        streams.extend(_scan_sgd5_entries(data, path.name))
+        streams.extend(
+            _scan_sgd5_entries(data, path.name, base_offset=base, ventana=ventana)
+        )
 
     streams.sort(key=lambda s: s["offset"])
     return streams
@@ -795,7 +833,13 @@ def validate_recovered_names(
     }
 
 
-def recover_path(target: Path, limit_files: int | None = None, validate: bool = False) -> dict[str, Any]:
+def recover_path(
+    target: Path,
+    limit_files: int | None = None,
+    validate: bool = False,
+    start: int = 0,
+    length: int | None = None,
+) -> dict[str, Any]:
     if target.is_file():
         files = [target]
     elif target.is_dir():
@@ -809,12 +853,13 @@ def recover_path(target: Path, limit_files: int | None = None, validate: bool = 
 
     all_streams: list[dict[str, Any]] = []
     for fpath in files:
-        all_streams.extend(recover_file(fpath))
+        all_streams.extend(recover_file(fpath, start=start, length=length))
 
     summary = build_summary(all_streams, len(files))
     report: dict[str, Any] = {
         "tool": "name_recover.py",
         "target": str(target),
+        "chunk": {"start": start, "length": length},
         "summary": summary,
         "streams": all_streams,
     }
@@ -873,10 +918,18 @@ def main(argv: list[str] | None = None) -> int:
         help="Re-inflate >=3 recovered entries and verify names exist in payload bytes",
     )
     parser.add_argument("--limit-files", type=int, default=None, help="Limit number of files scanned")
+    parser.add_argument("--start", type=int, default=0, help="Byte offset to start reading at")
+    parser.add_argument("--length", type=int, default=None, help="Bytes to read from --start")
     args = parser.parse_args(argv)
 
     try:
-        report = recover_path(args.target, limit_files=args.limit_files, validate=args.validate)
+        report = recover_path(
+            args.target,
+            limit_files=args.limit_files,
+            validate=args.validate,
+            start=args.start,
+            length=args.length,
+        )
     except FileNotFoundError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
