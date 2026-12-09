@@ -149,6 +149,7 @@ file by name the way the original engine did. The index plus this resolver is th
 | `docs/AUDIO.md` | audio streams at offset zero, and why there is no container magic |
 | `docs/COMPARATIVA.md` | our measurements next to three public RPF9 implementations |
 | `docs/RESOLVER.md` | path to bytes, and the limits of doing it from an index |
+| `docs/DEVICES.md` | the runtime table of virtual devices, the `name:` / `*crc:` alias pair, and what stays undetermined |
 | `docs/INDEX-SQLITE.md` | the same merge through SQLite, as an independent check |
 | `docs/DETECCION.md` | the Antigravity plugin against its own CLI, with one measured rule |
 
