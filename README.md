@@ -52,7 +52,8 @@ If a future contribution would add any of those, it does not belong here.
 - Sample binaries are **not versioned** (see `.gitignore`); only their manifest with hashes is.
 - Documentation ships in pairs: `README.md` (English) and `README.es.md` (Spanish); likewise
   `docs/RPF9.md`, `docs/NAMES.md`, `docs/INDEX.md`, `docs/NESTED.md`, `docs/PSIN.md`,
-  `docs/COMPARATIVA.md` and `docs/TOC-RPF9.md` with their `.es.md` counterparts.
+  `docs/COMPARATIVA.md`, `docs/TOC-RPF9.md` and `docs/CONTENT-TREE.md` with their `.es.md`
+  counterparts.
 
 See `METHODOLOGY.md`.
 
@@ -141,6 +142,7 @@ file by name the way the original engine did. The index plus this resolver is th
 | `docs/INDEX.md` | per-archive, per-type and per-container name coverage, with the negative results |
 | `docs/RPF9.md` | container header, table region geometry (9 or 10 byte stride, 16-byte padding) |
 | `docs/TOC-RPF9.md` | TOC entry packing, entry count read from the header, 418/699/172 validation |
+| `docs/CONTENT-TREE.md` | package layout: the 22 containers, `pack/` folders, variant suffixes, `ttdb` homes, and the device-to-archive map |
 | `docs/NAMES.md` | where names come from, and the confidence taxonomy |
 | `docs/PSIN.md` | the PSIN chunk chain, measured on retail streams |
 | `docs/NESTED.md` | nested containers and how they are found |
