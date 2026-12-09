@@ -1,0 +1,52 @@
+name: Bug report
+description: A documented result does not reproduce, or a tool fails
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This project separates measurement from interpretation. Attach the exact command, the input sample and the output; a claim without a reproduction is a question, not a defect.
+  - type: input
+    id: document
+    attributes:
+      label: Affected document or tool
+      placeholder: docs/RPF9.md, tools/rpf9.py
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the document or tool states
+      description: Quote the exact sentence, table row or code path.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What you observed
+      description: Command, input, and the output you got instead.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "Python 3.12, Linux x86_64, commit abc1234"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Hex dumps, offsets, file sizes, or a minimal sample you are allowed to share. Do not attach copyrighted game data.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I ran `python -m pytest tests/` (or the documented test command)
+        - label: This report contains no copyrighted game content
+          required: true
