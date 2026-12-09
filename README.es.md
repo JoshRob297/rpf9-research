@@ -140,6 +140,7 @@ nombre como hacía el motor original. El índice más este resolutor son esa cap
 | `docs/AUDIO.es.md` | streams de audio en offset cero, y por qué no hay magia de contenedor |
 | `docs/COMPARATIVA.es.md` | nuestras mediciones junto a tres implementaciones públicas de RPF9 |
 | `docs/RESOLVER.es.md` | ruta a bytes, y los límites de hacerlo desde un índice |
+| `docs/DEVICES.es.md` | la tabla de dispositivos virtuales de runtime, el par de alias `nombre:` / `*crc:`, y lo que queda indeterminado |
 | `docs/INDEX-SQLITE.md` | el mismo merge por SQLite, como comprobación independiente |
 | `docs/DETECCION.md` | el plugin de Antigravity contra su propio CLI, con una regla medida |
 
