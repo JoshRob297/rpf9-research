@@ -144,6 +144,7 @@ file by name the way the original engine did. The index plus this resolver is th
 | `docs/PSIN.md` | the PSIN chunk chain, measured on retail streams |
 | `docs/NESTED.md` | nested containers and how they are found |
 | `docs/TEXTURES.md` | the `.ttpf` / BCPack payload shape |
+| `docs/CONTAINERS-ETPF-EDUP-PSIN.md` | the `ETPF`, `EDUP` and `PSIN` index tables a loader reads, and the string hash they key by |
 | `docs/AUDIO.md` | audio streams at offset zero, and why there is no container magic |
 | `docs/COMPARATIVA.md` | our measurements next to three public RPF9 implementations |
 | `docs/RESOLVER.md` | path to bytes, and the limits of doing it from an index |

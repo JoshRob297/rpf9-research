@@ -134,6 +134,7 @@ nombre como hacía el motor original. El índice más este resolutor son esa cap
 | `docs/PSIN.es.md` | la cadena de chunks PSIN, medida sobre streams retail |
 | `docs/NESTED.es.md` | contenedores anidados y cómo se encuentran |
 | `docs/TEXTURES.es.md` | la forma del payload `.ttpf` / BCPack |
+| `docs/CONTAINERS-ETPF-EDUP-PSIN.es.md` | las tablas de índice `ETPF`, `EDUP` y `PSIN` que lee un loader, y el hash de cadenas que usan como clave |
 | `docs/AUDIO.es.md` | streams de audio en offset cero, y por qué no hay magia de contenedor |
 | `docs/COMPARATIVA.es.md` | nuestras mediciones junto a tres implementaciones públicas de RPF9 |
 | `docs/RESOLVER.es.md` | ruta a bytes, y los límites de hacerlo desde un índice |
