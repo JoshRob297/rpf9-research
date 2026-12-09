@@ -1,0 +1,24 @@
+name: Research proposal
+description: Propose a measurement, a format hypothesis or a new document
+title: "[PROPOSAL] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question to answer
+      description: State it so the result can be confirmed or refuted with evidence.
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: Proposed method
+      description: Which files, offsets or tools would produce the evidence.
+    validations:
+      required: true
+  - type: textarea
+    id: prior
+    attributes:
+      label: Prior art or existing evidence
+      description: Link to the document, issue or external source that motivates it.
