@@ -51,7 +51,8 @@ Si una contribución futura añadiera algo de eso, no va aquí.
 - Los binarios de muestra **no se versionan** (ver `.gitignore`); solo su manifiesto con
   hashes.
 - Documentación en pares: `docs/RPF9.md` (inglés) y `docs/RPF9.es.md` (español); igual con
-  `docs/NAMES.md`, `docs/INDEX.md`, `docs/NESTED.md`, `docs/PSIN.md` y `docs/COMPARATIVA.md`.
+  `docs/NAMES.md`, `docs/INDEX.md`, `docs/NESTED.md`, `docs/PSIN.md`, `docs/COMPARATIVA.md` y
+  `docs/TOC-RPF9.md`.
 
 Ver `METHODOLOGY.md`.
 
@@ -130,6 +131,7 @@ nombre como hacía el motor original. El índice más este resolutor son esa cap
 |---|---|
 | `docs/INDEX.es.md` | cobertura por archivo, por tipo y por contenedor, con los negativos |
 | `docs/RPF9.es.md` | cabecera del contenedor y geometría de la tabla (paso de 9 o 10 bytes, relleno a 16) |
+| `docs/TOC-RPF9.es.md` | empaquetado de entradas del TOC, conteo leído de la cabecera, validación 418/699/172 |
 | `docs/NAMES.es.md` | de dónde salen los nombres y la taxonomía de confianza |
 | `docs/PSIN.es.md` | la cadena de chunks PSIN, medida sobre streams retail |
 | `docs/NESTED.es.md` | contenedores anidados y cómo se encuentran |
