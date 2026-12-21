@@ -1,0 +1,179 @@
+# TTPF Container Measurement Summary (read-only scan of retail .ttpf files)
+# Zero payloads, zero asset names.
+
+## 1. Corpus Totals
+files_scanned           : 57
+total_file_bytes        : 62217061888 (57.944 GiB)
+total_metadata_bytes    : 30904320 (29.473 MiB)
+total_chunk_stream_bytes: 62186157568 (57.915 GiB)
+total_virtual_bytes     : 151591378944 (141.180 GiB)
+file_size_range_bytes   : 38656 .. 2828296704
+rds5_u04_range          : 3 .. 49311
+rds5_entries_total      : 1026890 (chunks=1026833, sentinels=57)
+etpf_entries_total      : 357115 (range 1 .. 17840 per file)
+etpf_extra_bytes_total  : 5402768
+max_chunk_virtual_bytes : 4194304 (0x400000)
+max_chunk_comp_bytes    : 4159232 (0x3f7700)
+
+## 2. Structural Invariants Across All Files
+rds5_magic == b'RDS5'                 : 57/57
+u10 == ceil((16 + 8*u04) / 256)       : 57/57
+rds5_last_offset == file_size         : 57/57
+rds5_last_vpage * 4096 == full_u08    : 57/57
+rds5_offsets_monotonic_nondecreasing  : 57/57
+rds5_vpages_monotonic_nondecreasing   : 57/57
+rds5_max_chunk_vbytes <= 4 MiB        : 57/57
+etpf_magic == b'ETPF' at u10*256      : 57/57
+etpf_u04 == 0x27a (634)               : 57/57
+etpf_start_vpage_strictly_increasing  : 57/57
+etpf_first_vpage == rds5_first_vpage  : 57/57
+etpf_extra_bytes % 16 == 0            : 57/57
+zero_pad_to_first_chunk               : 57/57
+
+## 3. Header Flag Distributions
+u0c_values:
+  0x16000000: 39
+  0x16000001: 18
+u14_values:
+  0x00000000: 55
+  0x10000000: 1
+  0x20000000: 1
+
+## 4. Sample Header Hex (platform.ttpf: first 48 B + ETPF 32 B, zero asset names)
+rds5_0x00..0x30: 524453350300000000100800000000160100000000000000110000600000500d670300602000500d0000000000000000
+etpf_0x100..0x120: 455450467a0200000100000010000000ffc37f00110320000100000000000000
+
+## 5. RDS5 Chunk Codec Distribution ((w0 >> 26) & 0xF)
+  codec=0x0 (raw_or_uncompressed): chunks=      5  comp_bytes=        70912  virt_bytes=         69632
+  codec=0x1 (bcpack_bc1         ): chunks= 102725  comp_bytes=  11183041792  virt_bytes=   15341641728
+  codec=0x3 (bcpack_bc3         ): chunks=     35  comp_bytes=      7797504  virt_bytes=      10575872
+  codec=0x4 (bcpack_bc4         ): chunks=     77  comp_bytes=      1540352  virt_bytes=       1613824
+  codec=0x5 (bcpack_bc5         ): chunks=    333  comp_bytes=     63622656  virt_bytes=      78245888
+  codec=0x6 (bcpack_bc6h        ): chunks=    268  comp_bytes=     71202304  virt_bytes=      82935808
+  codec=0x7 (bcpack_bc7         ): chunks=   5167  comp_bytes=   1152014592  virt_bytes=    1280880640
+  codec=0x8 (zlib               ): chunks= 918223  comp_bytes=  49706867456  virt_bytes=  134772736000
+
+## 6. ETPF DXGI Format Distribution ((d1 >> 3) & 0x7F)
+  dxgi= 10 (R16G16B16A16_FLOAT    ):       3
+  dxgi= 11 (R16G16B16A16_UNORM    ):       5
+  dxgi= 28 (R8G8B8A8_UNORM        ):    1774
+  dxgi= 29 (R8G8B8A8_UNORM_SRGB   ):       2
+  dxgi= 54 (R16_FLOAT             ):     947
+  dxgi= 61 (R8_UNORM              ):       8
+  dxgi= 65 (A8_UNORM              ):     121
+  dxgi= 71 (BC1_UNORM             ):  174674
+  dxgi= 72 (BC1_UNORM_SRGB        ):   82177
+  dxgi= 74 (BC2_UNORM             ):       2
+  dxgi= 77 (BC3_UNORM             ):    3045
+  dxgi= 78 (BC3_UNORM_SRGB        ):    3880
+  dxgi= 80 (BC4_UNORM             ):    4656
+  dxgi= 83 (BC5_UNORM             ):    6904
+  dxgi= 87 (B8G8R8A8_UNORM        ):      50
+  dxgi= 91 (B8G8R8A8_UNORM_SRGB   ):       4
+  dxgi= 95 (BC6H_UF16             ):    1000
+  dxgi= 96 (BC6H_SF16             ):      25
+  dxgi= 98 (BC7_UNORM             ):   52612
+  dxgi= 99 (BC7_UNORM_SRGB        ):   25226
+
+## 7. ETPF Resource Type / Mip / Flag Distributions
+resource_type_byte2 ((d1 >> 16) & 0xFF):
+  0x20 (2d        ):  356402
+  0x40 (cubemap   ):     567
+  0x60 (3d        ):       3
+  0xa0 (2d_array  ):     143
+mip_top4 (d0 >> 28):
+  top4= 0 (mips_cand= 1):   52676
+  top4= 1 (mips_cand= 2):    8332
+  top4= 2 (mips_cand= 3):    2912
+  top4= 3 (mips_cand= 4):   11757
+  top4= 4 (mips_cand= 5):   12851
+  top4= 5 (mips_cand= 6):  101648
+  top4= 6 (mips_cand= 7):  162424
+  top4= 7 (mips_cand= 8):    4279
+  top4= 8 (mips_cand= 9):     214
+  top4= 9 (mips_cand=10):      22
+d1_low3 (d1 & 7):
+  lo3=0:   50056
+  lo3=1:   99947
+  lo3=2:     230
+  lo3=3:  206882
+dimensions_width_range  : 4 .. 4096
+dimensions_height_range : 2 .. 4096
+distinct_d2_hi_values   : 36
+distinct_d3_nz_values   : 23
+top_15_dimensions:
+  1024x1024 :   97910
+  512x512  :   80975
+  256x256  :   58442
+  128x128  :   38151
+  1024x512  :   11630
+  512x256  :   10044
+  64x64   :    7901
+  512x1024 :    7863
+  256x512  :    6033
+  2048x2048 :    5980
+  256x128  :    5214
+  128x256  :    4060
+  1024x256  :    3421
+  512x128  :    1956
+  128x64   :    1737
+
+## 8. Per-Container Header Table (57 files)
+container	size_bytes	u04	virtual_bytes	u0c_hex	u10	u14_hex	etpf_count	etpf_size	first_chunk_off
+data/ttdb/graphics/ttdb_graphics.ttpf	34411776	1550	125677568	0x16000000	49	0x00000000	912	17040	0xf100
+data/ttdb/interiors/ttdb_interiors_0_3.ttpf	883202048	18899	2806415360	0x16000000	591	0x00000000	5211	180848	0x79f00
+data/ttdb/interiors/ttdb_interiors_1_3.ttpf	898113536	18861	2841698304	0x16000000	590	0x00000000	5178	178944	0x79e00
+data/ttdb/interiors/ttdb_interiors_2_3.ttpf	881431552	19073	2827091968	0x16000000	597	0x00000000	5249	181568	0x7b500
+data/ttdb/interiors/ttdb_interiors_3_3.ttpf	900875008	18970	2816528384	0x16000000	593	0x00000000	5222	180800	0x7a100
+data/ttdb/lighting/lighting.ttpf	151531776	3189	421539840	0x16000000	100	0x00000000	1159	34128	0x18400
+data/ttdb/maps/ttdb_maps_0_7.ttpf	1765679616	49103	4856598528	0x16000001	1535	0x10000000	17773	543408	0x170000
+data/ttdb/maps/ttdb_maps_1_7.ttpf	1746187776	48062	4742094848	0x16000001	1502	0x00000000	17476	534160	0x168e00
+data/ttdb/maps/ttdb_maps_2_7.ttpf	1818806528	49071	4959309824	0x16000001	1534	0x00000000	17688	539712	0x16de00
+data/ttdb/maps/ttdb_maps_3_7.ttpf	1787349760	48852	4807823360	0x16000001	1527	0x00000000	17678	540944	0x16e700
+data/ttdb/maps/ttdb_maps_4_7.ttpf	1791670784	48322	4905099264	0x16000001	1511	0x00000000	17445	531696	0x169700
+data/ttdb/maps/ttdb_maps_5_7.ttpf	1840029440	49311	4935487488	0x16000001	1542	0x00000000	17840	543888	0x171600
+data/ttdb/maps/ttdb_maps_6_7.ttpf	1745923072	48087	4741541888	0x16000001	1503	0x00000000	17428	534256	0x168f00
+data/ttdb/maps/ttdb_maps_7_7.ttpf	1755748608	47918	4723736576	0x16000001	1498	0x00000000	17399	530416	0x167a00
+data/ttdb/peds/decorations_0_3.ttpf	494316032	6947	2422001664	0x16000000	218	0x00000000	1742	82688	0x2fa00
+data/ttdb/peds/decorations_1_3.ttpf	510001152	6960	2402488320	0x16000000	218	0x00000000	1743	80480	0x2fa00
+data/ttdb/peds/decorations_2_3.ttpf	491507456	6886	2403819520	0x16000000	216	0x00000000	1728	80896	0x2f800
+data/ttdb/peds/decorations_3_3.ttpf	497391360	6850	2366439424	0x16000000	215	0x00000000	1716	78960	0x2e700
+data/ttdb/peds/peds_loose.ttpf	135676160	12957	409600000	0x16000000	405	0x00000000	6204	250656	0x87500
+data/ttdb/peds/ttdb_peds_0_3.ttpf	953116416	22271	2238689280	0x16000000	697	0x00000000	6530	289984	0xa5900
+data/ttdb/peds/ttdb_peds_1_3.ttpf	965556736	21986	2259382272	0x16000000	688	0x00000000	6430	286224	0xa4000
+data/ttdb/peds/ttdb_peds_2_3.ttpf	937699072	21851	2177789952	0x16000000	683	0x00000000	6420	285504	0xa2b00
+data/ttdb/peds/ttdb_peds_3_3.ttpf	957291520	22179	2225319936	0x16000000	694	0x00000000	6475	285600	0xa4600
+data/ttdb/props/octa_imposters.ttpf	983620352	8677	2678063104	0x16000000	272	0x00000000	2383	137840	0x46000
+data/ttdb/props/ttdb_props_0_3.ttpf	1304458240	33668	3722706944	0x16000000	1053	0x00000000	10936	363024	0xf0d00
+data/ttdb/props/ttdb_props_1_3.ttpf	1256908800	33107	3577671680	0x16000000	1035	0x00000000	10842	361792	0xeeb00
+data/ttdb/props/ttdb_props_2_3.ttpf	1239990784	33018	3575164928	0x16000000	1032	0x00000000	10796	359280	0xed800
+data/ttdb/props/ttdb_props_3_3.ttpf	1328911616	34576	3758665728	0x16000000	1081	0x00000000	11250	374464	0xf7900
+data/ttdb/terrain/ttdb_terrain_0_7.ttpf	2775084288	24376	4468592640	0x16000001	762	0x00000000	8946	191008	0xa4a00
+data/ttdb/terrain/ttdb_terrain_1_7.ttpf	2739444480	24842	4468502528	0x16000001	777	0x00000000	9168	196160	0xa8900
+data/ttdb/terrain/ttdb_terrain_2_7.ttpf	2780145920	25372	4512088064	0x16000001	793	0x00000000	9358	199840	0xab900
+data/ttdb/terrain/ttdb_terrain_3_7.ttpf	2718679808	24501	4391911424	0x16000001	766	0x00000000	9082	193536	0xa6e00
+data/ttdb/terrain/ttdb_terrain_4_7.ttpf	2741339648	24879	4390940672	0x16000001	778	0x00000000	9160	195392	0xa8a00
+data/ttdb/terrain/ttdb_terrain_5_7.ttpf	2674379008	24567	4325298176	0x16000001	768	0x00000000	9089	194112	0xa7000
+data/ttdb/terrain/ttdb_terrain_6_7.ttpf	2688808960	24350	4349538304	0x16000001	761	0x00000000	9059	192752	0xa5900
+data/ttdb/terrain/ttdb_terrain_7_7.ttpf	2828296704	24815	4580843520	0x16000001	776	0x00000000	9156	195744	0xa8800
+data/ttdb/terrain/ttdb_terrain_image_based_0_1.ttpf	1946070528	5332	3700563968	0x16000000	167	0x00000000	1853	37600	0x22700
+data/ttdb/terrain/ttdb_terrain_image_based_1_1.ttpf	1890978048	5161	3737964544	0x16000000	162	0x00000000	1817	37680	0x22200
+data/ttdb/ui/platform.ttpf	222976	3	528384	0x16000000	1	0x00000000	1	16	0x1100
+data/ttdb/ui/ttdb_ui.ttpf	845115648	11912	1390886912	0x16000000	373	0x00000000	10013	319776	0xb4500
+data/ttdb/vehicles/ttdb_vehicles.ttpf	195418624	2823	473550848	0x16000000	89	0x00000000	776	19024	0x10900
+data/ttdb/vehicles/ttdb_vehicles_loose_0_1.ttpf	838474496	15706	6190645248	0x16000001	491	0x00000000	5112	229904	0x7fb00
+data/ttdb/vehicles/ttdb_vehicles_loose_1_1.ttpf	890206208	16232	6556999680	0x16000001	508	0x00000000	5278	236800	0x83c00
+data/ttdb/vfx/ttdb_vfx.ttpf	238897664	4528	766107648	0x16000000	142	0x20000000	1722	54816	0x24000
+data/ttdb/weapons/ttdb_weapons.ttpf	1421518080	8497	2717659136	0x16000000	266	0x00000000	2255	67600	0x33a00
+data/ttdb/weapons/weapon_liveries.ttpf	739758848	5448	1493061632	0x16000000	171	0x00000000	1763	64528	0x28b00
+pack/core_restofworld/data/ttdb/peds/ttdb_peds.ttpf	24529408	549	59908096	0x16000000	18	0x00000000	165	5312	0x4200
+pack/core_restofworld/data/ttdb/props/ttdb_props.ttpf	35286784	717	103346176	0x16000000	23	0x00000000	211	7184	0x5700
+pack/core_restofworld/data/ttdb/textures_loose.ttpf	21081856	676	82194432	0x16000000	22	0x00000000	194	5840	0x4600
+pack/core_restofworld/data/ttdb/ui/ttdb_ui.ttpf	4729600	45	7475200	0x16000000	2	0x00000000	43	1088	0x1200
+pack/core_restofworld/data/ttdb/vfx/ttdb_vfx.ttpf	3129600	48	4423680	0x16000000	2	0x00000000	17	416	0x1200
+pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf	38656	7	331776	0x16000000	1	0x00000000	5	144	0x1100
+pack/shared_minigame000/data/ttdb/maps/ttdb_maps.ttpf	193522176	2398	390823936	0x16000000	75	0x00000000	766	20704	0x10b00
+pack/shared_minigame000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf	1427712	38	20287488	0x16000000	2	0x00000000	12	224	0x1200
+pack/story000/data/ttdb/maps/ttdb_maps.ttpf	697378560	7359	1192837120	0x16000000	231	0x00000000	3019	56160	0x34700
+pack/story000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf	222333440	512	472535040	0x16000000	17	0x00000000	204	3472	0x4100
+pack/story000/data/ttdb/vfx/ttdb_vfx.ttpf	3357184	53	13086720	0x16000000	2	0x00000000	18	576	0x1200

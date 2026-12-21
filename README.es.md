@@ -136,9 +136,10 @@ nombre como hacía el motor original. El índice más este resolutor son esa cap
 | `docs/NAMES.es.md` | de dónde salen los nombres y la taxonomía de confianza |
 | `docs/PSIN.es.md` | la cadena de chunks PSIN, medida sobre streams retail |
 | `docs/NESTED.es.md` | contenedores anidados y cómo se encuentran |
-| `docs/TEXTURES.es.md` | la forma del payload `.ttpf` / BCPack |
+| `docs/TEXTURES.es.md` | el contenedor `.ttpf`: tabla de chunks `RDS5`, descriptores de textura `ETPF`, censo DXGI (57/57 archivos) |
 | `docs/CONTAINERS-ETPF-EDUP-PSIN.es.md` | las tablas de índice `ETPF`, `EDUP` y `PSIN` que lee un loader, y el hash de cadenas que usan como clave |
-| `docs/AUDIO.es.md` | streams de audio en offset cero, y por qué no hay magia de contenedor |
+| `docs/AUDIO.es.md` | bancos de audio `ADAT`: flags de cabecera, tablas de streams/chunks, framing Opus/XMA2/PCM (7,815 bancos) |
+| `docs/PSO-META.es.md` | censo de todo el paquete de `PSIN` (dos familias) y streams de nodos `RBF0` |
 | `docs/COMPARATIVA.es.md` | nuestras mediciones junto a tres implementaciones públicas de RPF9 |
 | `docs/RESOLVER.es.md` | ruta a bytes, y los límites de hacerlo desde un índice |
 | `docs/DEVICES.es.md` | la tabla de dispositivos virtuales de runtime, el par de alias `nombre:` / `*crc:`, y lo que queda indeterminado |
