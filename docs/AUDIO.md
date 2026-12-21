@@ -13,7 +13,7 @@ Counts, offsets, and format histograms only — zero audio payloads, zero asset 
 Earlier sampling of `audio.rpf` (`§7`) inflated the first 60 zlib streams in `audio.head.bin` and found no `ADAT` or `AWC` magic, because the first **18.6 MiB** (`19,509,248` B, `[0x0 .. 0x129b000)`) of `audio.rpf` is a nested `RPF9` metadata region, not an audio bank region (`raw/audio_summary.txt` §3). Scanning the full retail corpus settles where audio containers actually live:
 
 1. **`audio.rpf` (`28,543,454,672` B / `26.58` GiB)** holds **104** valid `9FPR` headers (`1` outer + `103` nested containers) and **7,162** `ADAT` audio banks (**7,159** aligned to `4,096`-byte boundaries + **3** unaligned at 16-byte offsets `0x2354370`, `0x1129db950`, `0x28022ed20`; plus **12** false random 4-byte `ADAT` hits in compressed data) (`raw/audio_summary.txt` §§1, 4).
-   - **Prefix `[0x0 .. 0x129b000)`**: Holds the outer `9FPR` (`0x0`), the first nested `9FPR` (`0x2000`), and **838** zlib streams (**820** of exact `65,536` B; **14** carrying the `0x045a88ea` `audMetadata` signature), followed by the second nested `9FPR` (`0x1294000`) (`raw/audio_summary.txt` §3).
+   - **Prefix `[0x0 .. 0x129b000)`**: Holds the outer `9FPR` (`0x0`), the first nested `9FPR` (`0x2000`), and **838** zlib streams (**820** of exact `65,536` B; **14** carrying the `0x045a88ea` `audMetadata` signature), followed by the second nested `9FPR` (`0x1294000`) (`raw/audio_summary.txt` §§3–4).
    - **Audio bank span `[0x129b000 .. EOF)`**: The **7,162** `ADAT` containers span **28,505,691,532** bytes (`26.55` GiB, **99.87%** of `audio.rpf`) and carry **1,606,241** stream slots and **7,652,865** chunks (`22,687,824,934` B / `21.13` GiB in `0x55` `DATA` chunks) (`raw/audio_summary.txt` §1).
 2. **`pack/shared_minigame000/shared_minigame000.rpf` (`810,581,008` B)** holds **638** 4 KiB-aligned `ADAT` containers (**4,334** stream slots, **23,048** chunks, `359,078,504` B span), two of which also appear in repo samples (`shared_minigame000.head.bin` at `0x95000` and `shared_minigame000.q1.bin` at `0x1b60fc`) (`raw/audio_summary.txt` §§1–2, 4).
 3. **`pack/story000_restofworld/story000_restofworld.rpf` (`198,354,992` B)** holds **15** 4 KiB-aligned `ADAT` containers (**76** stream slots, **115** chunks, `8,908,216` B span) (`raw/audio_summary.txt` §1).
@@ -35,7 +35,7 @@ Every `ADAT` container across all **7,815** retail banks (`7,162 + 638 + 15`) pa
 | `0x04` | `u16` | `1` | **Confirmed**: Container format version (`7,815 / 7,815`) | `raw/audio_summary.txt` §1 |
 | `0x06` | `u8` | `0x02`, `0x21`, `0x25`, `0x61` | **Confirmed bitmask**: Layout flags controlling header sections (`§2.2`) | `raw/audio_summary.txt` §1 |
 | `0x07` | `u8` | `0xff` | **Confirmed constant**: Constant `0xFF` across all `7,815` containers; exact meaning **not determined** | `raw/audio_summary.txt` §1 |
-| `0x08` | `u32` | `0 ..` (`1,606,241` total in `audio.rpf`) | **Confirmed**: `stream_count` (two empty banks in `audio.rpf` have `stream_count = 0`, `header_size = 20`) | `raw/audio_summary.txt` §1 |
+| `0x08` | `u32` | `0 ..` (`1,606,241` total in `audio.rpf`) | **Confirmed**: `stream_count` (two empty banks in `audio.rpf` have `stream_count = 0`, `header_size = 20`) | `raw/audio_summary.txt` §§1, 4 |
 | `0x0c` | `u32` | `20 ..` | **Confirmed**: `header_size` in bytes; metadata/data chunks sit at `[header_size ..)` relative to `ADAT` start | `raw/audio_summary.txt` §1 |
 
 ### 2.2 Header `flags` (`+0x06`) Variants and Table Layout

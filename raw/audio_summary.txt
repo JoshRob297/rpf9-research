@@ -143,14 +143,17 @@ negative_4kb_scan navmeshes.rpf (6707512496 bytes): adat_4kb=0 awc_4kb=0
 negative_4kb_scan movies.rpf (8832481776 bytes): adat_4kb=0 awc_4kb=0
 
 ## 4. Additional Header, Descriptor and Offset Cross-Checks
-# Command: ad-hoc read-only scan over retail audio.rpf and repo sample windows
+# Command: python3 tools/crosscheck_summaries.py audio <game_dir>
 audio_rpf_bytes                       : 28543454672
 adat_plausible_total                  : 7162 (aligned=7159, unaligned=3, false_4b_hits=12)
 unaligned_adat_offsets                : 0x2354370, 0x1129db950, 0x28022ed20
+rpf9_headers_total                    : 104 (outer=1, nested=103)
+rpf9_nested_second_offset             : 0x1294000
 sample_window_adat_offsets            : shared_minigame000.head.bin=0x95000, shared_minigame000.q1.bin=0x1b60fc
 flags01_banks                         : 5091
 bank_tag_0x04xxxxxx                   : 5091/5091
 flat_banks_top3_sum_eq_chunk_count    : 2071/2071
+empty_adat_banks                      : 2 (stream_count=0, header_size=20)
 format_0x76_total_parsed              : 1600115
 unk_0x1a_eq_0xCB58                    : 119539 (opus=119324, pcm_f32le=192, pcm_s16le=15, xma2=8)
 unk_0x1a_distinct_values              : 54960

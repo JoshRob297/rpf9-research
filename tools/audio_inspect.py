@@ -327,20 +327,28 @@ def inspect_opus_data_block(data: bytes) -> dict[str, Any]:
     for b in range(n_blocks):
         blk = data[b * SEEK_BLOCK_SIZE : (b + 1) * SEEK_BLOCK_SIZE]
         pos = 0
+        saw_terminator = False
+        block_error = False
         while pos + 2 <= SEEK_BLOCK_SIZE:
             pkt_len = struct.unpack_from("<H", blk, pos)[0]
             if pkt_len == 0:
                 if any(blk[pos:]):
                     framing_errors += 1
+                    block_error = True
+                saw_terminator = True
                 break
             if pos + 2 + pkt_len > SEEK_BLOCK_SIZE:
                 framing_errors += 1
+                block_error = True
                 break
             toc = blk[pos + 2]
             toc_configs[toc >> 3] += 1
             stereo_counts[(toc >> 2) & 1] += 1
             total_packets += 1
             pos += 2 + pkt_len
+        if not saw_terminator and not block_error:
+            if pos == SEEK_BLOCK_SIZE or (pos < SEEK_BLOCK_SIZE and any(blk[pos:])):
+                framing_errors += 1
 
     return {
         "blocks_2048": n_blocks,
@@ -430,6 +438,7 @@ def _validate_adat(
     parsed: dict[str, Any],
     data: bytes | None = None,
     base_offset: int = 0,
+    file_size: int | None = None,
 ) -> list[str]:
     """Check structural invariants on a parsed ADAT container; return issues."""
     issues: list[str] = []
@@ -457,14 +466,21 @@ def _validate_adat(
         if not has_meta:
             issues.append(f"region2_meta_offset 0x{r2:x} has no starting metadata chunk")
 
+    limit = len(data) if data is not None else file_size
+    if limit is not None:
+        kind = "buffer" if data is not None else "file size"
+        for ch in chunks:
+            co = ch["offset"]
+            cs = ch["size"]
+            if base_offset + co + cs > limit:
+                issues.append(
+                    f"{ch['tag_name']} chunk at 0x{co:x}+{cs} exceeds {kind} {limit}"
+                )
     if data is not None:
         for ch in chunks:
             co = ch["offset"]
             cs = ch["size"]
             if base_offset + co + cs > len(data):
-                issues.append(
-                    f"{ch['tag_name']} chunk at 0x{co:x}+{cs} exceeds buffer {len(data)}"
-                )
                 continue
             if ch["tag"] == 0x76 and cs != 32:
                 issues.append(f"FORMAT (0x76) chunk size {cs} != 32")
@@ -522,10 +538,14 @@ def inspect_adat(
                 sample_rate_counts[fmt_info["sample_rate"]] += 1
                 channel_counts[fmt_info["channels"]] += 1
             elif ch["tag"] == 0x48 and cs >= 12:
-                stream_fmt_info = parse_stream_format_chunk(payload)
-                for ch_rec in stream_fmt_info["channels"]:
-                    codec_counts[ch_rec["codec_name"]] += 1
-                    sample_rate_counts[ch_rec["sample_rate"]] += 1
+                try:
+                    stream_fmt_info = parse_stream_format_chunk(payload)
+                except ValueError:
+                    stream_fmt_info = None
+                if stream_fmt_info is not None:
+                    for ch_rec in stream_fmt_info["channels"]:
+                        codec_counts[ch_rec["codec_name"]] += 1
+                        sample_rate_counts[ch_rec["sample_rate"]] += 1
             elif ch["tag"] == 0xA3 and cs % 4 == 0:
                 seek_count = cs // 4
             elif ch["tag"] == 0x36 and cs % 2 == 0:
@@ -733,7 +753,11 @@ def scan_container_file(
             total_chunks += parsed["chunk_count"]
             total_adat_span_bytes += parsed["max_chunk_end"]
 
-            issues: list[str] = _validate_adat(parsed) if validate else []
+            issues: list[str] = (
+                _validate_adat(parsed, base_offset=aoff, file_size=file_size)
+                if validate
+                else []
+            )
 
             r2 = parsed["region2_meta_offset"]
             if r2 is not None:
@@ -750,6 +774,7 @@ def scan_container_file(
             meta_targets: list[tuple[int, int]] = []
             c76_list: list[tuple[int, int]] = []
             c48_list: list[tuple[int, int]] = []
+            codec_by_c76_offset: dict[int, int] = {}
 
             for ch in parsed["chunks"]:
                 chunk_tags[ch["tag_name"]] += 1
@@ -761,10 +786,6 @@ def scan_container_file(
                 if ct in (0x76, 0x48):
                     if aoff + co + cs > file_size:
                         truncated_metadata_chunks += 1
-                        if validate:
-                            issues.append(
-                                f"{ch['tag_name']} chunk at 0x{co:x}+{cs} exceeds file size"
-                            )
                         continue
                     meta_targets.append((co, co + cs))
                     if ct == 0x76:
@@ -798,6 +819,7 @@ def scan_container_file(
                     if cs != 32 and validate:
                         issues.append(f"FORMAT (0x76) chunk size {cs} != 32")
                     fmt = parse_format_chunk(cb)
+                    codec_by_c76_offset[co] = fmt["codec_id"]
                     codecs_0x76[fmt["codec_name"]] += 1
                     sample_rates_0x76[fmt["sample_rate"]] += 1
                     channels_0x76[fmt["channels"]] += 1
@@ -821,18 +843,29 @@ def scan_container_file(
             if validate and issues:
                 validation_failures += 1
 
-            if check_data:
-                for ch in parsed["chunks"]:
-                    if ch["tag"] == 0x55 and aoff + ch["offset"] + ch["size"] <= file_size:
-                        if ch["size"] >= SEEK_BLOCK_SIZE and not (parsed["flags"] & FLAG_STREAMING_BANK):
+            if check_data and not (parsed["flags"] & FLAG_STREAMING_BANK):
+                for c_start, c_end in parsed["stream_chunk_ranges"]:
+                    stream_chunks = parsed["chunks"][c_start:c_end]
+                    codec_id = None
+                    for ch in stream_chunks:
+                        if ch["tag"] == 0x76:
+                            codec_id = codec_by_c76_offset.get(ch["offset"])
+                            break
+                    if codec_id != 11:
+                        continue
+                    for ch in stream_chunks:
+                        if (
+                            ch["tag"] == 0x55
+                            and ch["size"] >= SEEK_BLOCK_SIZE
+                            and aoff + ch["offset"] + ch["size"] <= file_size
+                        ):
                             f.seek(aoff + ch["offset"])
                             d55 = f.read(min(ch["size"], 65536))
-                            if len(d55) >= 3 and d55[2] in (0xF8, 0xFC, 0xD8, 0x78):
-                                res = inspect_opus_data_block(
-                                    d55[: (len(d55) // SEEK_BLOCK_SIZE) * SEEK_BLOCK_SIZE]
-                                )
-                                opus_packets_sampled += res["packet_count"]
-                                opus_framing_errors += res["framing_errors"]
+                            res = inspect_opus_data_block(
+                                d55[: (len(d55) // SEEK_BLOCK_SIZE) * SEEK_BLOCK_SIZE]
+                            )
+                            opus_packets_sampled += res["packet_count"]
+                            opus_framing_errors += res["framing_errors"]
 
     aligned_count = sum(1 for _, al in adat_offsets if al)
     unaligned_count = len(adat_offsets) - aligned_count
@@ -1062,6 +1095,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.validate:
         for r in reports:
+            if r.get("parse_errors"):
+                return 1
             if r.get("validation_failures"):
                 return 1
             if r.get("validation") and not r["validation"]["ok"]:

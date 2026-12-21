@@ -293,6 +293,49 @@ class TestPsoInspect(unittest.TestCase):
         self.assertEqual(r_rds5["status"], "encrypted_or_packed_no_key")
         self.assertFalse(r_rds5["valid_structure"])
 
+        tex_etpf = b"ETPF" + struct.pack("<III", 0x27A, 1, 16) + (b"\x00" * 16)
+        r_tex = pso_inspect.inspect_buffer(tex_etpf)
+        self.assertEqual(r_tex["layout"], "ttpf_texture_directory")
+        self.assertTrue(r_tex["valid_structure"])
+
+    def test_inspect_path_reads_ttpf_etpf_directory(self) -> None:
+        etpf_off = 256
+        buf = bytearray(etpf_off + 16 + 16)
+        buf[:24] = struct.pack("<4s5I", b"RDS5", 3, 0x1000, 0x16000000, 1, 0)
+        buf[etpf_off : etpf_off + 16] = b"ETPF" + struct.pack("<III", 0x27A, 1, 16)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "synthetic.ttpf"
+            path.write_bytes(buf)
+            rep = pso_inspect.inspect_path(path)
+            self.assertEqual(rep["format"], "RDS5")
+            self.assertEqual(rep["status"], "ttpf_metadata_readable")
+            self.assertEqual(rep["etpf_offset"], etpf_off)
+            self.assertEqual(rep["etpf"]["layout"], "ttpf_texture_directory")
+            self.assertTrue(rep["valid_structure"])
+
+    def test_reassembly_exact_multiple_does_not_eat_unrelated_stream(self) -> None:
+        exact = build_synthetic_lsch_psin(instance_sizes=(130556,))
+        self.assertEqual(len(exact), 131072)
+        blk1 = exact[:65536]
+        blk2 = exact[65536:]
+        unrelated = b"<Metadata><Item>synthetic</Item></Metadata>"
+        fake_rpf = (
+            b"9FPR"
+            + (b"\x00" * 60)
+            + (b"\xff" * 64)
+            + zlib.compress(blk1, level=9)
+            + zlib.compress(blk2, level=9)
+            + (b"\x00" * 16)
+            + zlib.compress(unrelated, level=9)
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "exact_xml.rpf"
+            path.write_bytes(fake_rpf)
+            rep = pso_inspect.scan_rpf9(path, reassemble_64k=True)
+            self.assertEqual(rep["raw_stream_starts"]["PSIN"], 1)
+            self.assertEqual(rep["psin"]["total"], 1)
+            self.assertEqual(rep["psin"]["valid"], 1)
+
     def test_psin_validation_requires_recognized_sections(self) -> None:
         chks = _chunk(b"CHKS", struct.pack(">II", 24, 0x12345678) + b"zppp")
         psin_only = _chunk(b"PSIN", b"p" * 8) + chks

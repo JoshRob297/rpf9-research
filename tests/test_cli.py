@@ -146,7 +146,7 @@ class TestCliMeta(unittest.TestCase):
                 text=True,
                 check=False,
             )
-            if build.returncode != 0 and "No module named 'setuptools'" in build.stderr:
+            if build.returncode != 0 and "setuptools" in build.stderr:
                 build = subprocess.run(
                     build_cmd,
                     capture_output=True,

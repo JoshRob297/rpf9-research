@@ -642,10 +642,26 @@ def inspect_etpf(data: bytes) -> dict[str, Any]:
             "error": "header_too_short",
         }
     flags, count, offset = struct.unpack_from("<III", data, 4)
+    if flags == 0x27A:
+        # .ttpf texture-directory ETPF measured in docs/TEXTURES.md.
+        expected = 16 + offset
+        return {
+            "format": "ETPF",
+            "endianness": "little",
+            "layout": "ttpf_texture_directory",
+            "version": "0x27a",
+            "count": count,
+            "body_size": offset,
+            "expected_bytes": expected,
+            "actual_bytes": len(data),
+            "valid_structure": len(data) >= expected and offset >= 16 * count,
+        }
+    # Legacy package key/value ETPF layout read from the loader code.
     expected = 16 + 24 * count
     return {
         "format": "ETPF",
         "endianness": "little",
+        "layout": "package_kv_legacy",
         "flags": f"0x{flags:08x}",
         "count": count,
         "offset": offset,
@@ -763,6 +779,23 @@ def scan_rpf9(path: Path, reassemble_64k: bool = True) -> dict[str, Any]:
                     pass
                 i = idx + 2
 
+    def _logical_complete(is_psin: bool, blob: bytes) -> bool:
+        try:
+            if is_psin:
+                info = inspect_psin(blob)
+            else:
+                info = inspect_rbf0(blob)
+        except ValueError:
+            return False
+        return bool(info.get("valid_structure"))
+
+    def _is_contiguous_continuation(j: int) -> bool:
+        return (
+            j < len(streams)
+            and streams[j][0] - (streams[j - 1][0] + streams[j - 1][1]) < 64
+            and not streams[j][2].startswith((PSIN_MAGIC, RBF0_MAGIC))
+        )
+
     # Group contiguous 64 KiB streams if requested
     logical_streams: list[bytes] = []
     reassembled_psin = 0
@@ -778,17 +811,16 @@ def scan_rpf9(path: Path, reassemble_64k: bool = True) -> dict[str, Any]:
             buf = bytearray(out)
             j = idx_s + 1
             while (
-                j < len(streams)
+                not _logical_complete(is_psin, bytes(buf))
+                and j < len(streams)
                 and len(streams[j][2]) == 65536
-                and streams[j][0] - (streams[j - 1][0] + streams[j - 1][1]) < 64
-                and not streams[j][2].startswith((PSIN_MAGIC, RBF0_MAGIC))
+                and _is_contiguous_continuation(j)
             ):
                 buf.extend(streams[j][2])
                 j += 1
             if (
-                j < len(streams)
-                and streams[j][0] - (streams[j - 1][0] + streams[j - 1][1]) < 64
-                and not streams[j][2].startswith((PSIN_MAGIC, RBF0_MAGIC))
+                not _logical_complete(is_psin, bytes(buf))
+                and _is_contiguous_continuation(j)
             ):
                 buf.extend(streams[j][2])
                 j += 1
@@ -869,13 +901,48 @@ def inspect_path(path: Path, reassemble_64k: bool = True) -> dict[str, Any]:
     if prefix.startswith(RPF9_MAGIC_BYTES):
         return scan_rpf9(path, reassemble_64k=reassemble_64k)
     if prefix.startswith(RDS5_MAGIC):
-        return {
+        file_bytes = path.stat().st_size
+        result: dict[str, Any] = {
             "file": path.name,
-            "file_bytes": path.stat().st_size,
+            "file_bytes": file_bytes,
             "format": "RDS5",
             "status": "encrypted_or_packed_no_key",
             "valid_structure": False,
         }
+        with path.open("rb") as f:
+            hdr = f.read(24)
+        if len(hdr) >= 24:
+            _, _, _, _, u10, _ = struct.unpack("<6I", hdr)
+            etpf_offset = u10 * 256
+            if etpf_offset + 16 <= file_bytes:
+                with path.open("rb") as f:
+                    f.seek(etpf_offset)
+                    etpf_hdr = f.read(16)
+                if etpf_hdr.startswith(ETPF_MAGIC):
+                    version, count, body_size = struct.unpack("<III", etpf_hdr[4:16])
+                    if (
+                        version == 0x27A
+                        and body_size >= 16 * count
+                        and etpf_offset + 16 + body_size <= file_bytes
+                    ):
+                        with path.open("rb") as f:
+                            f.seek(etpf_offset)
+                            etpf_data = f.read(16 + body_size)
+                        etpf_info = inspect_etpf(etpf_data)
+                        result.update(
+                            {
+                                "status": "ttpf_metadata_readable",
+                                "valid_structure": bool(etpf_info.get("valid_structure")),
+                                "etpf_offset": etpf_offset,
+                                "etpf_header": {
+                                    "version": f"0x{version:x}",
+                                    "entry_count": count,
+                                    "body_size": body_size,
+                                },
+                                "etpf": etpf_info,
+                            }
+                        )
+        return result
     return {
         "file": path.name,
         "file_bytes": path.stat().st_size,

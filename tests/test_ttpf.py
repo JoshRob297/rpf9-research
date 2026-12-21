@@ -359,6 +359,63 @@ class TestDdsHeaderHelper(unittest.TestCase):
         with self.assertRaises(ValueError):
             ttpf.build_dds_header(128, 128, 71, mip_count=0)
 
+    def test_dds_bounds_and_cli_errors(self) -> None:
+        for kwargs in (
+            {"width": 0x100000000},
+            {"height": 0x100000000},
+            {"mip_count": 0x100000000},
+            {"array_size": 0x100000000},
+        ):
+            args = {"width": 128, "height": 128, "dxgi_format": 71}
+            args.update(kwargs)
+            with self.assertRaises(ValueError):
+                ttpf.build_dds_header(**args)
+
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "tools" / "ttpf.py"),
+                "--dds-header",
+                "--width",
+                "4294967296",
+                "--height",
+                "128",
+                "--dxgi",
+                "71",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("Error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+        blob = _build_synthetic_ttpf()
+        with tempfile.NamedTemporaryFile(suffix=".ttpf", delete=False) as tf:
+            tf.write(blob)
+            tmp_path = Path(tf.name)
+        try:
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "tools" / "ttpf.py"),
+                    str(tmp_path),
+                    "--json",
+                    "--entries",
+                    "--max-entries",
+                    "-1",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("Error:", proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr)
+        finally:
+            os.unlink(tmp_path)
+
     def test_dds_header_cli(self) -> None:
         proc = subprocess.run(
             [

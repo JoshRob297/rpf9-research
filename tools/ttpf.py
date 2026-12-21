@@ -415,6 +415,8 @@ def _summarize_container(
         "validation": validation,
     }
 
+    if max_entries is not None and max_entries < 0:
+        raise ValueError(f"max_entries must be >= 0, got {max_entries}")
     if include_entries:
         limit = max_entries
         report["rds5_entries"] = rds5_entries[:limit] if limit is not None else rds5_entries
@@ -582,10 +584,16 @@ def build_dds_header(
     """
     if width <= 0 or height <= 0:
         raise ValueError(f"Invalid texture dimensions: {width}x{height}")
+    if width > 0xFFFFFFFF or height > 0xFFFFFFFF:
+        raise ValueError(f"Texture dimensions exceed 32-bit field: {width}x{height}")
     if mip_count < 1:
         raise ValueError(f"Invalid mip_count: {mip_count}")
+    if mip_count > 0xFFFFFFFF:
+        raise ValueError(f"mip_count exceeds 32-bit field: {mip_count}")
     if array_size < 1:
         raise ValueError(f"Invalid array_size: {array_size}")
+    if array_size > 0xFFFFFFFF:
+        raise ValueError(f"array_size exceeds 32-bit field: {array_size}")
     if dxgi_format not in DXGI_FORMAT_INFO:
         raise ValueError(f"Unsupported DXGI format {dxgi_format}")
 

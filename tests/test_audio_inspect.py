@@ -283,6 +283,51 @@ class TestAdatParsing(unittest.TestCase):
         rep = audio_inspect.inspect_adat(truncated, validate=True, check_data=True)
         self.assertEqual(rep["truncated_chunks"], 1)
         self.assertEqual(rep["codec_counts"], {"opus": 1})
+        self.assertFalse(rep["validation"]["ok"])
+        self.assertTrue(
+            any("exceeds buffer" in issue for issue in rep["validation"]["issues"])
+        )
+
+    def test_opus_framing_requires_terminator_and_clean_residual(self) -> None:
+        # A packet ends at byte 2047 with a non-zero trailing byte.
+        residual = bytearray(2048)
+        residual[:2] = struct.pack("<H", 2045)
+        residual[2] = 0xF8
+        residual[2047] = 0x99
+        res = audio_inspect.inspect_opus_data_block(bytes(residual))
+        self.assertEqual(res["framing_errors"], 1)
+
+        # A block filled exactly to 2048 bytes with no 0x0000 terminator.
+        full = bytearray(2048)
+        full[:2] = struct.pack("<H", 2046)
+        full[2] = 0xF8
+        res_full = audio_inspect.inspect_opus_data_block(bytes(full))
+        self.assertEqual(res_full["framing_errors"], 1)
+
+    def test_inspect_adat_truncated_streamformat_no_crash(self) -> None:
+        sf_hdr = struct.pack("<III", 1, 524288, 2)
+        blob = _build_adat(flags=0x25, streams_chunks=[[(0x48, sf_hdr)]])
+        rep = audio_inspect.inspect_adat(blob, validate=True, check_data=True)
+        self.assertFalse(rep["validation"]["ok"])
+        self.assertTrue(
+            any("STREAMFORMAT" in issue for issue in rep["validation"]["issues"])
+        )
+
+    def test_streaming_data_block_bounds_are_checked(self) -> None:
+        with self.assertRaises(ValueError):
+            audio_inspect.inspect_streaming_data_block(b"\x00" * 8, 1)
+        with self.assertRaises(ValueError):
+            hdr = struct.pack("<iIIIII", 0, 1000, 0, 0, 0, 0)
+            audio_inspect.inspect_streaming_data_block(hdr, 1)
+
+        sf_hdr = struct.pack("<III", 1, 524288, 1)
+        ch0 = struct.pack("<IIhHBBH", 0x11223344, 1000, 0, 48000, 11, 1, 0)
+        blob = _build_adat(
+            flags=0x25,
+            streams_chunks=[[(0x48, sf_hdr + ch0), (0x55, b"\x00" * 8)]],
+        )
+        rep = audio_inspect.inspect_adat(blob, validate=True, check_data=True)
+        self.assertIn("error", rep["streams"][0]["data_framing"])
 
     def test_error_cases(self) -> None:
         with self.assertRaises(ValueError):
@@ -385,6 +430,96 @@ class TestArchiveScanAndCli(unittest.TestCase):
             self.assertTrue(cli_off["validation"]["ok"])
         finally:
             os.unlink(tmp_path)
+
+    def test_scan_validation_catches_bad_format_and_truncated_data(self) -> None:
+        bad_fmt = _build_adat(flags=0x21, streams_chunks=[[(0x76, b"\x00" * 31)]])
+        with tempfile.NamedTemporaryFile(suffix=".rpf", delete=False) as tf:
+            tf.write(bad_fmt)
+            bad_fmt_path = Path(tf.name)
+        try:
+            rep = audio_inspect.scan_container_file(bad_fmt_path, validate=True)
+            self.assertEqual(rep["validation_failures"], 1)
+            self.assertEqual(rep["format_0x76"]["total_parsed"], 0)
+        finally:
+            os.unlink(bad_fmt_path)
+
+        good = _build_adat(
+            flags=0x21,
+            streams_chunks=[
+                [
+                    (0x76, _build_format_chunk()),
+                    (0x55, _build_opus_seek_block([b"\xF8" + b"\x11" * 8])),
+                ]
+            ],
+        )
+        with tempfile.NamedTemporaryFile(suffix=".rpf", delete=False) as tf:
+            tf.write(good[:-1])
+            trunc_path = Path(tf.name)
+        try:
+            rep = audio_inspect.scan_container_file(trunc_path, validate=True)
+            self.assertEqual(rep["validation_failures"], 1)
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "tools" / "audio_inspect.py"),
+                    str(trunc_path),
+                    "--scan",
+                    "--validate",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 1)
+        finally:
+            os.unlink(trunc_path)
+
+        bad_hdr = struct.pack("<4sIII", b"ADAT", 0xFF020001, 1, 0x100000) + b"\x00" * 16
+        with tempfile.NamedTemporaryFile(suffix=".rpf", delete=False) as tf:
+            tf.write(bad_hdr)
+            bad_hdr_path = Path(tf.name)
+        try:
+            rep = audio_inspect.scan_container_file(bad_hdr_path, validate=True)
+            self.assertEqual(rep["parse_errors"], 1)
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "tools" / "audio_inspect.py"),
+                    str(bad_hdr_path),
+                    "--scan",
+                    "--validate",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 1)
+        finally:
+            os.unlink(bad_hdr_path)
+
+    def test_scan_check_data_ignores_non_opus_codec(self) -> None:
+        xma_data = bytearray(_build_xma2_packet(frame_count=15))
+        xma_data[2] = 0xF8
+        blob = _build_adat(
+            flags=0x02,
+            streams_chunks=[
+                [
+                    (0x76, _build_format_chunk(codec_id=5, sample_rate=32000)),
+                    (0x55, bytes(xma_data)),
+                ]
+            ],
+        )
+        with tempfile.NamedTemporaryFile(suffix=".rpf", delete=False) as tf:
+            tf.write(blob)
+            path = Path(tf.name)
+        try:
+            rep = audio_inspect.scan_container_file(path, validate=True, check_data=True)
+            self.assertEqual(rep["format_0x76"]["codecs"], {"xma2": 1})
+            self.assertEqual(
+                rep["opus_data_sample"], {"packets_parsed": 0, "framing_errors": 0}
+            )
+        finally:
+            os.unlink(path)
 
     def test_cli_missing_file_exit_code(self) -> None:
         proc = subprocess.run(
