@@ -168,3 +168,11 @@ total_adat_banks_scanned              : 7815 (7162 + 638 + 15)
 data_0x55_2048_aligned                : 1603104/1603123 (99.9988%)
 unk_0x1a_0xCB58_decimal               : 52056
 opus_packets_total_repo_samples       : 46726 (30558 + 14636 + 1532)
+
+## 5. Initial audio.head.bin Sample Measurement (first 60 zlib streams)
+# Command: python3 tools/crosscheck_summaries.py audio-head samples
+audio_head_bytes                      : 4194304
+zlib_streams_scanned                  : 60
+first4_histogram                      : {'0x00000000': 5, '0x0000803f': 2, '0xffffffff': 6, 'other_float_pcm_patterns': 42, 'printable_ascii_prefix': 5}
+adat_magic_at_stream_zero             : 0
+awc_magic_at_stream_zero              : 0

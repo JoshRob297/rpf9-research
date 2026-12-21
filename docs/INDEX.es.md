@@ -4,7 +4,8 @@
 
 El paquete son 208.5 GiB. Los **22 contenedores `.rpf`** suman 150.2 GiB; los otros 57.9 GiB son 57
 archivos `.ttpf` que se midieron y se descartaron: cabecera `RDS5`, entropía de 7.97 bits por byte y
-cero rutas recuperables. No es una omisión, es un resultado: sin llave no hay nada que extraer ahí.
+cero rutas recuperables. No es una omisión, es un resultado: sin llave no hay rutas ni nombres que
+extraer ahí; los metadatos `RDS5`/`ETPF` sí son legibles sin llave (`docs/TEXTURES.es.md`).
 
 De esos 150.2 GiB, el primer barrido leyó **123.0 GiB (81.9%)** en 68 tramos de 2.2 GB. Una pasada de
 huecos leyó 13 de los 15 tramos que faltaban, y una pasada de cierre leyó los dos últimos: `core_bvh4`

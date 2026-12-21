@@ -52,10 +52,12 @@ Formas de chunks, paquete completo:
 - La familia **`pmap_chain`** (`PMAP`, `PSCH`, `PSIG`, tablas de cadenas `STNS` / `STDN` /
   `STFN`) aparece solo en `data.rpf` (56), `anim.rpf` (3) y `packs.rpf` (3). Sus etiquetas
   coinciden con los nombres de sección PSO clásicos de RAGE (`PMAP` mapa, `PSCH` esquema, `PSIG`
-  firma), lo que la hace el pariente más cercano del formato PSO de GTA V / RDR2. El layout a
-  nivel de campo de estas secciones queda **no determinado** aquí.
-- Las 173 cadenas cortas `PSIN -> LSCH -> LENM -> LSNS` terminan antes de `LGID`. Si son lecturas
-  truncadas o una forma corta legítima queda **no determinado**.
+  firma), lo que la hace el pariente más cercano del formato PSO de GTA V / RDR2. Su geometría
+  estructural de cabeceras/tablas la parsea `tools/pso_inspect.py` (§Herramienta); el significado y
+  la semántica a nivel de campo de sus payloads quedan **no determinados** aquí.
+- Las 173 cadenas cortas `PSIN -> LSCH -> LENM -> LSNS` terminan antes de `LGID` y `CHKS`; no se
+  cuentan como cadenas válidas. Si son lecturas truncadas o una forma corta legítima queda
+  **no determinado**.
 
 Dónde vive `PSIN` (inicios de stream): `levels.rpf` 6,982 · `story000.rpf` 5,348 ·
 `story000_script.rpf` 2,309 · `data.rpf` 2,281 · `script.rpf` 1,012 · `packs.rpf` 586 ·
@@ -97,8 +99,8 @@ paquete completo:
 
 ## Lo que esto no establece
 
-- Layouts de campos dentro de `LSCH`/`LRSC` más allá de `docs/PSIN.es.md`, ni dentro de
-  `PMAP`/`PSCH`/`PSIG`.
+- Semántica de campos dentro de `LSCH`/`LRSC` más allá de `docs/PSIN.es.md`, ni dentro de
+  `PMAP`/`PSCH`/`PSIG` (más allá de la geometría estructural que parsea `tools/pso_inspect.py`).
 - Ningún mapeo de estas estructuras a nombres o significado de juego.
 - Los aciertos de 4 bytes `EDUP` / `ETPF` dentro de archivos se contaron (`4B hits`), pero casi
   ninguno pasa la comprobación de plausibilidad; quedan registrados solo como negativos.

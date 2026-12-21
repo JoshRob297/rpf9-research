@@ -30,9 +30,9 @@ Across **57** retail `.ttpf` containers (**62,217,061,888** bytes / **57.944 GiB
 | `0x00` | `char[4]` | `b"RDS5"` (`0x35534452` LE) | **Confirmed**: Container magic (`57/57`) | `raw/ttpf_summary.txt` §2, §4 |
 | `0x04` | `u32` | `3 .. 49,311` | **Confirmed**: Table sentinel count (`u04`). The chunk table at `0x18` holds `u04 - 1` 8-byte entries (`u04 - 2` chunks + `1` EOF sentinel) | `raw/ttpf_summary.txt` §§1–2 |
 | `0x08` | `u32` | Low 32 bits of virtual size | **Confirmed**: Low 32 bits of total virtual byte size (`full_vbytes = ((u0c & 0xFF) << 32) | u08 == last_vpage * 4096`, `57/57`) | `raw/ttpf_summary.txt` §2 |
-| `0x0c` | `u32` | `0x16000000` (`39/57`), `0x16000001` (`18/57`) | **Confirmed high bit / Plausible header tag**: High 24 bits constant `0x160000` (`57/57`); low byte carries bit 32 of `full_vbytes` for containers `>= 4 GiB` virtual (`18/18` in `maps`, `terrain`, `vehicles_loose`) | `raw/ttpf_summary.txt` §§2–3, §8 |
+| `0x0c` | `u32` | `0x16000000` (`39/57`), `0x16000001` (`18/57`) | **Confirmed high bit / Plausible header tag**: High 24 bits constant `0x160000` (`57/57`); low byte carries bit 32 of `full_vbytes` for containers `>= 4 GiB` virtual (`18/18` of the containers with `u0c = 0x16000001`) | `raw/ttpf_summary.txt` §§2–3, §8 |
 | `0x10` | `u32` | `1 .. 1,542` | **Confirmed**: `ETPF` directory offset in 256-byte blocks (`etpf_offset = u10 * 256`). Satisfies `u10 == ceil((16 + 8*u04) / 256)` in `57/57` files (including exact-boundary files with `24 + 8*(u04-1) == u10*256` where `ETPF` immediately follows the sentinel) | `raw/ttpf_summary.txt` §2 |
-| `0x14` | `u32` | `0x0` (`55/57`), `0x10000000` (`1`), `0x20000000` (`1`) | **Not determined**: Observed non-zero only in `ttdb_maps_0_7.ttpf` and `ttdb_vfx.ttpf`; testing against file size, virtual size, and table bounds showed no structural shift | `raw/ttpf_summary.txt` §3, §8 |
+| `0x14` | `u32` | `0x0` (`55/57`), `0x10000000` (`1`), `0x20000000` (`1`) | **Not determined**: Observed non-zero only in `container_07` and `container_44` (anonymized IDs in `raw/ttpf_summary.txt` §8); testing against file size, virtual size, and table bounds showed no structural shift | `raw/ttpf_summary.txt` §3, §8 |
 
 ---
 
@@ -94,8 +94,8 @@ Note: `codec = 0x2` (`bcpack_bc2`) did not appear in the 57 files (only `2` `DXG
 
 ### 4.3 `ETPF` Extra Table, 32-Byte Tail Table, and Zero Padding
 
-- **Extra table** (`[etpf_off + 16 + 16*entry_count .. etpf_off + 16 + body_size)`): Total `5,402,768` bytes (`0` bytes in `data/ttdb/ui/platform.ttpf`; `64` B = `8 x u64` in `pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf`; `32` B = `4 x u64` in `pack/shared_minigame000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf`; `2,448` B = `306 x u64` in `data/ttdb/graphics/ttdb_graphics.ttpf`). In `pack/shared_minigame000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf` (`4 x u64`) and `data/ttdb/graphics/ttdb_graphics.ttpf` (`306 x u64`), values read as strictly ascending `uint64`s, whereas `pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf` (`8 x u64`) is unsorted; exact layout and purpose are **not determined** (`raw/ttpf_summary.txt` §9).
-- **32-byte per-entry tail table** (`[body_end .. body_end + 32 * entry_count)`): Present in **57/57** files (`32` B in `data/ttdb/ui/platform.ttpf` with `1` texture, `160` B in `pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf` with `5` textures), followed strictly by `0x00` padding up to `first_chunk_off` (**57/57**). Printable ASCII runs of length `4..17` bytes occur in all `57` tail tables; no consistent string layout was isolated. Likely hashed/encrypted per-texture identifiers or GPU descriptors — exact contents **not determined** (`raw/ttpf_summary.txt` §9).
+- **Extra table** (`[etpf_off + 16 + 16*entry_count .. etpf_off + 16 + body_size)`): Total `5,402,768` bytes (`0` bytes in `container_39`; `64` B = `8 x u64` in `container_52`; `32` B = `4 x u64` in `container_54`; `2,448` B = `306 x u64` in `container_01`). In `container_54` (`4 x u64`) and `container_01` (`306 x u64`), values read as strictly ascending `uint64`s, whereas `container_52` (`8 x u64`) is unsorted; exact layout and purpose are **not determined** (`raw/ttpf_summary.txt` §9).
+- **32-byte per-entry tail table** (`[body_end .. body_end + 32 * entry_count)`): Present in **57/57** files (`32` B in `container_39` with `1` texture, `160` B in `container_52` with `5` textures), followed strictly by `0x00` padding up to `first_chunk_off` (**57/57**). Printable ASCII runs of length `4..17` bytes occur in all `57` tail tables; no consistent string layout was isolated. Likely hashed/encrypted per-texture identifiers or GPU descriptors — exact contents **not determined** (`raw/ttpf_summary.txt` §9).
 
 ### 4.4 DXGI Format & Dimension Census (`357,115` entries, `raw/ttpf_summary.txt` §§6–7)
 
@@ -140,9 +140,9 @@ python3 tools/ttpf.py --dds-header --width 1024 --height 512 --dxgi 98 --mips 6 
 
 ## 6. `textures.rpf` BCPack Stream Population (Legacy Measurement)
 
-Before examining `.ttpf`, `textures.rpf` was measured separately to characterize the population of loose texture-bearing streams:
+Before examining `.ttpf`, `textures.rpf` was measured separately to characterize the population of loose texture-bearing streams (`raw/textures_summary.txt`):
 
-`textures.rpf` holds two kinds of stream: **1,365** `rsc50` records averaging `0.1 KiB`, and **1,384** `raw` streams averaging `132.7 KiB`. The `rsc50` ones are indexes; the data lives in the `raw` ones.
+`textures.rpf` holds two kinds of stream: **1,365** `rsc50` records averaging `0.1 KiB` compressed, and **1,384** `raw` streams averaging `132.7 KiB` compressed. The `rsc50` ones are indexes; the data lives in the `raw` ones.
 
 Every `raw` stream of that archive was inflated and measured: real inflated size, its remainder modulo 16, how many 4×4 blocks of 16 bytes fit, and which texture dimensions imply that block count.
 

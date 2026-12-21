@@ -610,6 +610,10 @@ def build_dds_header(
     else:
         flags |= DDSD_PITCH
         pitch_or_linear_size = width * unit_bytes
+    if pitch_or_linear_size > 0xFFFFFFFF:
+        raise ValueError(
+            f"Pitch/linear size exceeds 32-bit field: {pitch_or_linear_size}"
+        )
 
     caps1 = DDSCAPS_TEXTURE
     if mip_count > 1 or array_size > 1 or is_cubemap:
@@ -748,7 +752,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Error: {exc}", file=sys.stderr)
             return 1
         if args.out is not None:
-            args.out.write_bytes(hdr)
+            try:
+                args.out.write_bytes(hdr)
+            except OSError as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                return 1
         elif args.json:
             print(
                 json.dumps(

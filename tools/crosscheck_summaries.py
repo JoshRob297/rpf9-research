@@ -21,11 +21,16 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import audio_inspect as ai  # noqa: E402
+import rpf9  # noqa: E402
 import ttpf  # noqa: E402
 
 
 def ttpfs_crosscheck(root: Path) -> None:
     files = sorted(root.rglob("*.ttpf"))
+    container_ids = {
+        str(path.relative_to(root)): f"container_{idx:02d}"
+        for idx, path in enumerate(files, 1)
+    }
     files_scanned = 0
     validation_pass = 0
     tex_total = 0
@@ -93,6 +98,8 @@ def ttpfs_crosscheck(root: Path) -> None:
         extra_len = etpf_hdr["extra_table_bytes"]
         extra_total += extra_len
         rel = str(path.relative_to(root))
+        cid = container_ids[rel]
+        vals: list[int] = []
         if extra_len:
             with path.open("rb") as fp:
                 fp.seek(etpf_hdr["offset"] + 16 + etpf_hdr["entry_count"] * 16)
@@ -101,11 +108,11 @@ def ttpfs_crosscheck(root: Path) -> None:
                 struct.unpack_from("<Q", extra, i)[0]
                 for i in range(0, len(extra) - 7, 8)
             ]
-            extra_examples[rel] = (
-                extra_len,
-                len(vals),
-                all(vals[i] < vals[i + 1] for i in range(len(vals) - 1)),
-            )
+        extra_examples[cid] = (
+            extra_len,
+            len(vals),
+            all(vals[i] < vals[i + 1] for i in range(len(vals) - 1)),
+        )
         with path.open("rb") as fp:
             body_end = etpf_hdr["body_end_offset"]
             tail_len = etpf_hdr["tail_32b_table_bytes"]
@@ -113,11 +120,7 @@ def ttpfs_crosscheck(root: Path) -> None:
             tail = fp.read(tail_len)
             if len(tail) == tail_len:
                 tail_present += 1
-            if rel in (
-                "data/ttdb/ui/platform.ttpf",
-                "pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf",
-            ):
-                tail_examples[rel] = (tail_len, etpf_hdr["entry_count"])
+            tail_examples[cid] = (tail_len, etpf_hdr["entry_count"])
             cur = best = 0
             for byte in tail:
                 if 32 <= byte < 127:
@@ -178,23 +181,36 @@ def ttpfs_crosscheck(root: Path) -> None:
     print(f"d3_distinct_nonzero_values            : {len(d3_nz_values)}")
     print(f"etpf_extra_table_bytes_total          : {extra_total}")
     print("etpf_extra_table_examples:")
-    example_keys = (
-        "data/ttdb/ui/platform.ttpf",
-        "pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf",
-        "pack/shared_minigame000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf",
-        "data/ttdb/graphics/ttdb_graphics.ttpf",
-    )
-    for key in example_keys:
-        if key in extra_examples:
-            nbytes, n_u64, ascending = extra_examples[key]
-            print(f"  {key:<62}: bytes={nbytes} u64={n_u64} ascending={ascending}")
+    for spec in (
+        (0, 0, True),
+        (64, 8, False),
+        (32, 4, True),
+        (2448, 306, True),
+    ):
+        match = next(
+            (cid for cid in sorted(extra_examples) if extra_examples[cid] == spec),
+            None,
+        )
+        if match is None:
+            continue
+        nbytes, n_u64, ascending = extra_examples[match]
+        if nbytes == 0:
+            print(f"  {match:<14}: bytes=0")
         else:
-            print(f"  {key:<62}: bytes=0")
+            print(
+                f"  {match:<14}: bytes={nbytes} u64={n_u64} ascending={ascending}"
+            )
     print(f"tail_32b_table_present                : {tail_present}/{files_scanned}")
-    ex_text = ", ".join(
-        f"{k}={v[0]}B/{v[1]}tex" for k, v in sorted(tail_examples.items())
-    )
-    print(f"tail_32b_table_examples               : {ex_text}")
+    tail_specs = ((32, 1), (160, 5))
+    tail_parts: list[str] = []
+    for spec in tail_specs:
+        match = next(
+            (cid for cid in sorted(tail_examples) if tail_examples[cid] == spec),
+            None,
+        )
+        if match is not None:
+            tail_parts.append(f"{match}={spec[0]}B/{spec[1]}tex")
+    print(f"tail_32b_table_examples               : {', '.join(tail_parts)}")
     print(
         "tail_table_longest_printable_ascii_run: "
         f"{dict(sorted(tail_ascii_run.items()))}"
@@ -235,24 +251,32 @@ def audio_crosscheck(game_dir: Path, samples_dir: Path) -> None:
                 break
             data = prev + chunk
             base = off - len(prev)
-            limit = len(data) - overlap if len(chunk) == buf_sz else len(data)
+            min_abs = off - 3
             pos = 0
             while True:
-                idx = data.find(ai.ADAT_MAGIC, pos, limit)
+                idx = data.find(ai.ADAT_MAGIC, pos)
                 if idx == -1:
                     break
+                abs_off = base + idx
+                if abs_off < min_abs:
+                    pos = idx + 4
+                    continue
                 if ai._is_plausible_adat_header_16(data, idx):
-                    offsets.append(base + idx)
+                    offsets.append(abs_off)
                 else:
                     false_hits += 1
                 pos = idx + 4
             pos = 0
             while True:
-                idx = data.find(ai.RPF9_MAGIC_BYTES, pos, limit)
+                idx = data.find(ai.RPF9_MAGIC_BYTES, pos)
                 if idx == -1:
                     break
+                abs_off = base + idx
+                if abs_off < min_abs:
+                    pos = idx + 4
+                    continue
                 if ai._is_valid_rpf9_header_64(data, idx):
-                    rpf9_offsets.append(base + idx)
+                    rpf9_offsets.append(abs_off)
                 pos = idx + 4
             prev = data[-overlap:]
             off += len(chunk)
@@ -461,6 +485,113 @@ def audio_crosscheck(game_dir: Path, samples_dir: Path) -> None:
         )
 
 
+def textures_crosscheck(game_dir: Path) -> None:
+    path = game_dir / "textures.rpf"
+    rep = rpf9.inspect_file(path, include_payload=True)
+    zstreams = rep["payload"]["zlib_streams"]
+    raw_streams = [z for z in zstreams if z["kind"] == "raw"]
+    rsc50_streams = [z for z in zstreams if z["kind"] == "rsc50"]
+    data = path.read_bytes()
+    blocks: list[int] = []
+    inflated_ok = 0
+    mod16_zero = 0
+    no_header_first40 = 0
+    total_inflated = 0
+    for idx, z in enumerate(raw_streams):
+        try:
+            blob = zlib.decompress(
+                data[z["offset"] : z["offset"] + z["compressed_bytes"]]
+            )
+        except zlib.error:
+            continue
+        inflated_ok += 1
+        total_inflated += len(blob)
+        if len(blob) % 16 == 0:
+            mod16_zero += 1
+        blocks.append(len(blob) // 16)
+        if idx < 40 and blob[:4] in (b"DDS ", b"RSC5", b"RSC7"):
+            no_header_first40 += 1
+    ranges = (
+        ("<=512", 0, 512),
+        ("513-2048", 513, 2048),
+        ("2049-8192", 2049, 8192),
+        ("8193-32768", 8193, 32768),
+        ("32769-131072", 32769, 131072),
+        (">131072", 131073, 10**18),
+    )
+    sorted_blocks = sorted(blocks)
+    mid = len(sorted_blocks) // 2
+    median = (
+        float(sorted_blocks[mid])
+        if len(sorted_blocks) % 2
+        else (sorted_blocks[mid - 1] + sorted_blocks[mid]) / 2
+    )
+    raw_avg_comp = (
+        sum(z["compressed_bytes"] for z in raw_streams) / len(raw_streams) / 1024
+    )
+    rsc_avg_comp = (
+        sum(z["compressed_bytes"] for z in rsc50_streams)
+        / len(rsc50_streams)
+        / 1024
+    )
+    print(f"textures_rpf_bytes                    : {path.stat().st_size}")
+    print(f"rsc50_records                         : {len(rsc50_streams)}")
+    print(f"raw_streams                           : {len(raw_streams)}")
+    print(f"rsc50_avg_compressed_KiB              : {rsc_avg_comp:.1f}")
+    print(f"raw_avg_compressed_KiB                : {raw_avg_comp:.1f}")
+    print(f"inflated_ok                           : {inflated_ok}/{len(raw_streams)}")
+    print(
+        f"inflated_bytes                        : {total_inflated} "
+        f"({total_inflated / 1024**2:.1f} MiB)"
+    )
+    print(f"size_mod16_zero                       : {mod16_zero}/{len(raw_streams)}")
+    print("blocks_per_stream:")
+    for label, lo, hi in ranges:
+        print(f"  {label:<12}: {sum(1 for b in blocks if lo <= b <= hi)}")
+    print(f"median_blocks                         : {median:.0f}")
+    print(f"exact_2048_blocks                     : {sum(1 for b in blocks if b == 2048)}")
+    print(f"exact_4096_blocks                     : {sum(1 for b in blocks if b == 4096)}")
+    print(
+        "first_40_container_headers            : "
+        f"{no_header_first40} (DDS/RSC5/RSC7)"
+    )
+
+
+def audio_head_crosscheck(samples_dir: Path) -> None:
+    path = samples_dir / "audio.head.bin"
+    rep = rpf9.inspect_file(path, include_payload=True)
+    zstreams = rep["payload"]["zlib_streams"][:60]
+    data = path.read_bytes()
+    counts = Counter[str]()
+    adat_zero = 0
+    awc_zero = 0
+    for z in zstreams:
+        blob = zlib.decompress(data[z["offset"] : z["offset"] + z["compressed_bytes"]])
+        head = blob[:4]
+        if head == b"\xff\xff\xff\xff":
+            counts["0xffffffff"] += 1
+        elif head == b"\x00\x00\x00\x00":
+            counts["0x00000000"] += 1
+        elif head == b"\x00\x00\x80\x3f":
+            counts["0x0000803f"] += 1
+        elif len(blob) >= 8 and all(32 <= b < 127 for b in blob[:8]):
+            counts["printable_ascii_prefix"] += 1
+        else:
+            counts["other_float_pcm_patterns"] += 1
+        if head == b"ADAT":
+            adat_zero += 1
+        if head == b"AWC\x00":
+            awc_zero += 1
+    print(f"audio_head_bytes                      : {path.stat().st_size}")
+    print(f"zlib_streams_scanned                  : {len(zstreams)}")
+    print(
+        "first4_histogram                      : "
+        f"{dict(sorted(counts.items()))}"
+    )
+    print(f"adat_magic_at_stream_zero             : {adat_zero}")
+    print(f"awc_magic_at_stream_zero              : {awc_zero}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
@@ -473,12 +604,29 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=TOOLS_DIR.parent / "samples",
     )
+    p_textures = sub.add_parser("textures")
+    p_textures.add_argument("game_dir", type=Path)
+    p_head = sub.add_parser("audio-head")
+    p_head.add_argument(
+        "samples_dir",
+        nargs="?",
+        type=Path,
+        default=TOOLS_DIR.parent / "samples",
+    )
     args = parser.parse_args(argv)
+    if args.mode == "audio-head":
+        if not args.samples_dir.is_dir():
+            print(f"Error: directory not found: {args.samples_dir}", file=sys.stderr)
+            return 2
+        audio_head_crosscheck(args.samples_dir)
+        return 0
     if not args.game_dir.is_dir():
         print(f"Error: directory not found: {args.game_dir}", file=sys.stderr)
         return 2
     if args.mode == "ttpfs":
         ttpfs_crosscheck(args.game_dir)
+    elif args.mode == "textures":
+        textures_crosscheck(args.game_dir)
     else:
         audio_crosscheck(args.game_dir, args.samples)
     return 0

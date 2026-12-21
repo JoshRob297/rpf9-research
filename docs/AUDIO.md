@@ -10,7 +10,7 @@ Counts, offsets, and format histograms only — zero audio payloads, zero asset 
 
 ## 1. Where `ADAT` Lives (and Why `AWC` Is Absent)
 
-Earlier sampling of `audio.rpf` (`§7`) inflated the first 60 zlib streams in `audio.head.bin` and found no `ADAT` or `AWC` magic, because the first **18.6 MiB** (`19,509,248` B, `[0x0 .. 0x129b000)`) of `audio.rpf` is a nested `RPF9` metadata region, not an audio bank region (`raw/audio_summary.txt` §3). Scanning the full retail corpus settles where audio containers actually live:
+Earlier sampling of `audio.rpf` (`§7`) inflated the first 60 zlib streams in `audio.head.bin` and found no `ADAT` or `AWC` magic, because the first **18.6 MiB** (`19,509,248` B, `[0x0 .. 0x129b000)`) of `audio.rpf` is a nested `RPF9` metadata region, not an audio bank region (`raw/audio_summary.txt` §§3–4). Scanning the full retail corpus settles where audio containers actually live:
 
 1. **`audio.rpf` (`28,543,454,672` B / `26.58` GiB)** holds **104** valid `9FPR` headers (`1` outer + `103` nested containers) and **7,162** `ADAT` audio banks (**7,159** aligned to `4,096`-byte boundaries + **3** unaligned at 16-byte offsets `0x2354370`, `0x1129db950`, `0x28022ed20`; plus **12** false random 4-byte `ADAT` hits in compressed data) (`raw/audio_summary.txt` §§1, 4).
    - **Prefix `[0x0 .. 0x129b000)`**: Holds the outer `9FPR` (`0x0`), the first nested `9FPR` (`0x2000`), and **838** zlib streams (**820** of exact `65,536` B; **14** carrying the `0x045a88ea` `audMetadata` signature), followed by the second nested `9FPR` (`0x1294000`) (`raw/audio_summary.txt` §§3–4).
@@ -162,8 +162,8 @@ python3 tools/audio_inspect.py --scan --validate path/to/audio.rpf --json
 
 ## 7. Initial Sample Measurement (`audio.head.bin` / First 60 Zlib Streams)
 
-Preserved from the initial investigation before full-file `ADAT` scanning:
+Preserved from the initial investigation before full-file `ADAT` scanning (`raw/audio_summary.txt` §5):
 
 - `audio.rpf` contains **838** zlib streams in its `[0x5000 .. 0x1294000)` prefix region (within the nested `RPF9` at `0x2000`).
-- Inflating the first 60 streams from `audio.head.bin` yielded `0xffffffff` (`6`), `0x00000000` (`5`), `0x0000803f` (`2`, float `1.0`), clip-identifier ASCII (`1`), and float/PCM patterns (`46`), with **0** `ADAT` or `AWC` magics at stream offset zero.
+- Inflating the first 60 streams from `audio.head.bin` yielded `0xffffffff` (`6`), `0x00000000` (`5`), `0x0000803f` (`2`, float `1.0`), printable ASCII prefix (`5`), and other float/PCM patterns (`42`), with **0** `ADAT` or `AWC` magics at stream offset zero.
 - Full-archive scanning (`§1`) shows why: `audio.head.bin` (`[0x0 .. 0x400000)`) ends inside the `audMetadata` prefix region, **14.6 MiB** (`15,314,944` B) before the first `ADAT` audio bank appears at `0x129b000`.

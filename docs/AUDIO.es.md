@@ -10,7 +10,7 @@ Solo conteos, offsets e histogramas de formato — no se publica ningún payload
 
 ## 1. Dónde vive `ADAT` (y por qué falta `AWC`)
 
-El muestreo inicial de `audio.rpf` (`§7`) infló los primeros 60 streams zlib en `audio.head.bin` y no encontró magia `ADAT` ni `AWC`, porque los primeros **18.6 MiB** (`19,509,248` B, `[0x0 .. 0x129b000)`) de `audio.rpf` son una región anidada `RPF9` de metadatos, no de bancos de audio (`raw/audio_summary.txt` §3). El escaneo completo del corpus retail establece dónde residen los contenedores de audio:
+El muestreo inicial de `audio.rpf` (`§7`) infló los primeros 60 streams zlib en `audio.head.bin` y no encontró magia `ADAT` ni `AWC`, porque los primeros **18.6 MiB** (`19,509,248` B, `[0x0 .. 0x129b000)`) de `audio.rpf` son una región anidada `RPF9` de metadatos, no de bancos de audio (`raw/audio_summary.txt` §§3–4). El escaneo completo del corpus retail establece dónde residen los contenedores de audio:
 
 1. **`audio.rpf` (`28,543,454,672` B / `26.58` GiB)** contiene **104** cabeceras `9FPR` válidas (`1` externa + `103` contenedores anidados) y **7,162** bancos de audio `ADAT` (**7,159** alineados a fronteras de `4,096` bytes + **3** sin alinear a 4 KiB en offsets de 16 bytes `0x2354370`, `0x1129db950`, `0x28022ed20`; además de **12** coincidencias aleatorias falsas de 4 bytes `ADAT` dentro de datos comprimidos) (`raw/audio_summary.txt` §§1, 4).
    - **Prefijo `[0x0 .. 0x129b000)`**: Contiene la cabecera `9FPR` externa (`0x0`), el primer `9FPR` anidado (`0x2000`) y **838** streams zlib (**820** de exactamente `65,536` B; **14** con la firma `0x045a88ea` de `audMetadata`), seguidos del segundo `9FPR` anidado (`0x1294000`) (`raw/audio_summary.txt` §§3–4).
@@ -162,8 +162,8 @@ python3 tools/audio_inspect.py --scan --validate path/to/audio.rpf --json
 
 ## 7. Medición inicial de muestra (`audio.head.bin` / primeros 60 streams zlib)
 
-Conservado del estudio inicial previo al escaneo completo de `ADAT`:
+Conservado del estudio inicial previo al escaneo completo de `ADAT` (`raw/audio_summary.txt` §5):
 
 - `audio.rpf` contiene **838** streams zlib en su región prefijo `[0x5000 .. 0x1294000)` (dentro del `RPF9` anidado en `0x2000`).
-- Inflar los primeros 60 streams de `audio.head.bin` produjo `0xffffffff` (`6`), `0x00000000` (`5`), `0x0000803f` (`2`, float `1.0`), ASCII de identificadores de clip (`1`) y patrones float/PCM (`46`), con **0** magias `ADAT` o `AWC` en el offset cero de stream.
+- Inflar los primeros 60 streams de `audio.head.bin` produjo `0xffffffff` (`6`), `0x00000000` (`5`), `0x0000803f` (`2`, float `1.0`), prefijo ASCII imprimible (`5`) y otros patrones float/PCM (`42`), con **0** magias `ADAT` o `AWC` en el offset cero de stream.
 - El escaneo completo del archivo (`§1`) muestra por qué: `audio.head.bin` (`[0x0 .. 0x400000)`) termina dentro de la región prefijo `audMetadata`, **14.6 MiB** (`15,314,944` B) antes de que aparezca el primer banco de audio `ADAT` en `0x129b000`.

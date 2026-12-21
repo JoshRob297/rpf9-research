@@ -3,9 +3,10 @@
 **English** · [Español](INDEX.es.md)
 
 The package is 208.5 GiB. The **22 `.rpf` containers** account for 150.2 GiB of it; the other
-57.9 GiB are 57 `.ttpf` files that were measured and discarded — header `RDS5`, 7.97 bits per byte
-of entropy, zero recoverable paths. That is not an omission, it is a result: without the key there
-is nothing to extract there.
+57.9 GiB are 57 `.ttpf` files that were measured and discarded for name recovery — header `RDS5`,
+7.97 bits per byte of entropy, zero recoverable paths. That is not an omission, it is a result:
+without the key there are no paths or names to extract there; the `RDS5`/`ETPF` metadata itself is
+readable without a key (`docs/TEXTURES.md`).
 
 The first pass read **123.0 GiB (81.9%)** of them in 68 slices of 2.2 GB. A gap pass read 13 of the
 15 slices that were missing, and a completion pass read the last two — `core_bvh4` (7.7 GiB, cut into

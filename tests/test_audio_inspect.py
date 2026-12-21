@@ -304,6 +304,20 @@ class TestAdatParsing(unittest.TestCase):
         res_full = audio_inspect.inspect_opus_data_block(bytes(full))
         self.assertEqual(res_full["framing_errors"], 1)
 
+        # Packet ends at byte 2047 and the single trailing byte is zero: still no u16 terminator.
+        zero_tail = bytearray(2048)
+        zero_tail[:2] = struct.pack("<H", 2045)
+        zero_tail[2] = 0xF8
+        res_zero = audio_inspect.inspect_opus_data_block(bytes(zero_tail))
+        self.assertEqual(res_zero["framing_errors"], 1)
+
+        # Partial trailing block is counted as a truncation error.
+        res_partial = audio_inspect.inspect_opus_data_block(
+            _build_opus_seek_block([b"\xF8" + b"\x11" * 8]) + b"\x00"
+        )
+        self.assertEqual(res_partial["trailing_bytes"], 1)
+        self.assertEqual(res_partial["framing_errors"], 1)
+
     def test_inspect_adat_truncated_streamformat_no_crash(self) -> None:
         sf_hdr = struct.pack("<III", 1, 524288, 2)
         blob = _build_adat(flags=0x25, streams_chunks=[[(0x48, sf_hdr)]])
@@ -496,6 +510,47 @@ class TestArchiveScanAndCli(unittest.TestCase):
             self.assertEqual(proc.returncode, 1)
         finally:
             os.unlink(bad_hdr_path)
+
+    def test_scan_boundary_magic_detection(self) -> None:
+        hdr = struct.pack("<4sIII", b"ADAT", 0xFF020001, 0, 24) + b"\x00" * 8
+        boundary = 16 * 1024 * 1024
+        for offset in (boundary - 67, boundary - 3):
+            buf = bytearray(offset + len(hdr) + 8)
+            buf[offset : offset + len(hdr)] = hdr
+            with tempfile.NamedTemporaryFile(suffix=".rpf", delete=False) as tf:
+                tf.write(buf)
+                path = Path(tf.name)
+            try:
+                rep = audio_inspect.scan_container_file(path, validate=False)
+                self.assertEqual(rep["adat_containers"], 1, offset)
+            finally:
+                os.unlink(path)
+
+    def test_read_adat_window_rejects_huge_header(self) -> None:
+        bad_hdr = struct.pack("<4sIII", b"ADAT", 0xFF020001, 0, 0x100000) + b"\x00" * 16
+        with tempfile.NamedTemporaryFile(suffix=".rpf", delete=False) as tf:
+            tf.write(bad_hdr)
+            path = Path(tf.name)
+        try:
+            with self.assertRaises(ValueError):
+                audio_inspect._read_adat_window_at(path, 0)
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "tools" / "audio_inspect.py"),
+                    str(path),
+                    "--offset",
+                    "0",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("Error:", proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr)
+        finally:
+            os.unlink(path)
 
     def test_scan_check_data_ignores_non_opus_codec(self) -> None:
         xma_data = bytearray(_build_xma2_packet(frame_count=15))

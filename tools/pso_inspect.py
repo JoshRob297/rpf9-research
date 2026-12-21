@@ -439,11 +439,30 @@ def inspect_psin(data: bytes) -> dict[str, Any]:
         sections["CHKS"] = parse_chks_body(complete_bodies["CHKS"][1], len(data))
 
     required_sections = {
-        "lsch_chain": ("LSCH", "LENM", "LSNS"),
-        "pmap_chain": ("PMAP", "PSCH", "PSIG", "STNS"),
+        "lsch_chain": ("LSCH", "LENM", "LSNS", "LGID", "LRSC", "CHKS"),
+        "pmap_chain": ("PMAP", "PSCH", "PSIG", "STNS", "CHKS"),
     }.get(variant, ())
-    recognized_chain = bool(required_sections) and all(
-        tag in complete_bodies for tag in required_sections
+    chain = walk["chain"]
+    if variant == "lsch_chain":
+        chain_ok = tuple(chain) == PSIN_MAIN_CHAIN
+    elif variant == "pmap_chain":
+        chain_ok = (
+            len(chain) >= 6
+            and tuple(chain[:4]) == ("PSIN", "PMAP", "PSCH", "PSIG")
+            and (
+                chain[4:] == ["STNS", "CHKS"]
+                or (
+                    chain[4] in ("STDN", "STFN")
+                    and chain[5:] == ["STNS", "CHKS"]
+                )
+            )
+        )
+    else:
+        chain_ok = False
+    recognized_chain = (
+        chain_ok
+        and len(chain) == len(set(chain))
+        and all(tag in complete_bodies for tag in required_sections)
     )
     all_sections_exact = (
         recognized_chain
@@ -685,7 +704,7 @@ def inspect_buffer(data: bytes) -> dict[str, Any]:
     elif body.startswith(RDS5_MAGIC):
         res = {
             "format": "RDS5",
-            "status": "encrypted_or_packed_no_key",
+            "status": "rds5_header_plaintext",
             "total_bytes": len(body),
             "valid_structure": False,
         }
@@ -906,7 +925,7 @@ def inspect_path(path: Path, reassemble_64k: bool = True) -> dict[str, Any]:
             "file": path.name,
             "file_bytes": file_bytes,
             "format": "RDS5",
-            "status": "encrypted_or_packed_no_key",
+            "status": "rds5_header_plaintext",
             "valid_structure": False,
         }
         with path.open("rb") as f:

@@ -290,7 +290,7 @@ class TestPsoInspect(unittest.TestCase):
         rds5 = b"RDS5" + (b"\xab" * 60)
         r_rds5 = pso_inspect.inspect_buffer(rds5)
         self.assertEqual(r_rds5["format"], "RDS5")
-        self.assertEqual(r_rds5["status"], "encrypted_or_packed_no_key")
+        self.assertEqual(r_rds5["status"], "rds5_header_plaintext")
         self.assertFalse(r_rds5["valid_structure"])
 
         tex_etpf = b"ETPF" + struct.pack("<III", 0x27A, 1, 16) + (b"\x00" * 16)
@@ -349,6 +349,16 @@ class TestPsoInspect(unittest.TestCase):
             + chks
         )
         self.assertFalse(pso_inspect.inspect_psin(pmap_no_psch)["valid_structure"])
+
+        full = build_synthetic_lsch_psin()
+        walk = pso_inspect.walk_psin_chunks(full)
+        short_pieces = [
+            full[ch["offset"] : ch["offset"] + ch["size"]]
+            for ch in walk["chunks"]
+            if ch["tag"] in ("PSIN", "LSCH", "LENM", "LSNS")
+        ]
+        short = b"".join(short_pieces)
+        self.assertFalse(pso_inspect.inspect_psin(short)["valid_structure"])
 
     def test_rbf0_empty_header_and_truncated_tables(self) -> None:
         empty = pso_inspect.inspect_rbf0(b"RBF0" + pso_inspect.RBF0_RAGE9_EXT_HDR)

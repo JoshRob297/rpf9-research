@@ -30,9 +30,9 @@ A lo largo de **57** contenedores `.ttpf` retail (**62,217,061,888** bytes / **5
 | `0x00` | `char[4]` | `b"RDS5"` (`0x35534452` LE) | **Confirmado**: Magia del contenedor (`57/57`) | `raw/ttpf_summary.txt` §2, §4 |
 | `0x04` | `u32` | `3 .. 49,311` | **Confirmado**: Conteo con centinela (`u04`). La tabla en `0x18` contiene `u04 - 1` entradas de 8 bytes (`u04 - 2` chunks + `1` centinela EOF) | `raw/ttpf_summary.txt` §§1–2 |
 | `0x08` | `u32` | 32 bits bajos del tamaño virtual | **Confirmado**: 32 bits bajos del tamaño virtual total en bytes (`full_vbytes = ((u0c & 0xFF) << 32) | u08 == last_vpage * 4096`, `57/57`) | `raw/ttpf_summary.txt` §2 |
-| `0x0c` | `u32` | `0x16000000` (`39/57`), `0x16000001` (`18/57`) | **Bit alto confirmado / Etiqueta plausible**: Los 24 bits altos son constantes `0x160000` (`57/57`); el byte bajo aporta el bit 32 de `full_vbytes` para contenedores `>= 4 GiB` virtuales (`18/18` en `maps`, `terrain`, `vehicles_loose`) | `raw/ttpf_summary.txt` §§2–3, §8 |
+| `0x0c` | `u32` | `0x16000000` (`39/57`), `0x16000001` (`18/57`) | **Bit alto confirmado / Etiqueta plausible**: Los 24 bits altos son constantes `0x160000` (`57/57`); el byte bajo aporta el bit 32 de `full_vbytes` para contenedores `>= 4 GiB` virtuales (`18/18` de los contenedores con `u0c = 0x16000001`) | `raw/ttpf_summary.txt` §§2–3, §8 |
 | `0x10` | `u32` | `1 .. 1,542` | **Confirmado**: Offset del directorio `ETPF` en bloques de 256 bytes (`etpf_offset = u10 * 256`). Cumple `u10 == ceil((16 + 8*u04) / 256)` en `57/57` archivos (incluyendo archivos en frontera exacta con `24 + 8*(u04-1) == u10*256` donde `ETPF` sigue inmediatamente al centinela) | `raw/ttpf_summary.txt` §2 |
-| `0x14` | `u32` | `0x0` (`55/57`), `0x10000000` (`1`), `0x20000000` (`1`) | **No determinado**: Observado distinto de cero solo en `ttdb_maps_0_7.ttpf` y `ttdb_vfx.ttpf`; las pruebas frente a tamaño de archivo, tamaño virtual y límites de tabla no mostraron desplazamiento estructural | `raw/ttpf_summary.txt` §3, §8 |
+| `0x14` | `u32` | `0x0` (`55/57`), `0x10000000` (`1`), `0x20000000` (`1`) | **No determinado**: Observado distinto de cero solo en `container_07` y `container_44` (IDs anonimizados en `raw/ttpf_summary.txt` §8); las pruebas frente a tamaño de archivo, tamaño virtual y límites de tabla no mostraron desplazamiento estructural | `raw/ttpf_summary.txt` §3, §8 |
 
 ---
 
@@ -94,8 +94,8 @@ Nota: `codec = 0x2` (`bcpack_bc2`) no apareció en los 57 archivos (solo existen
 
 ### 4.3 Tabla extra de `ETPF`, tabla de cola de 32 bytes y relleno a cero
 
-- **Tabla extra** (`[etpf_off + 16 + 16*entry_count .. etpf_off + 16 + body_size)`): Total `5,402,768` bytes (`0` bytes en `data/ttdb/ui/platform.ttpf`; `64` B = `8 x u64` en `pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf`; `32` B = `4 x u64` en `pack/shared_minigame000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf`; `2,448` B = `306 x u64` en `data/ttdb/graphics/ttdb_graphics.ttpf`). En `pack/shared_minigame000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf` (`4 x u64`) y `data/ttdb/graphics/ttdb_graphics.ttpf` (`306 x u64`), los valores son `uint64` estrictamente crecientes, mientras que en `pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf` (`8 x u64`) no están ordenados; su estructura y propósito exactos están **no determinados** (`raw/ttpf_summary.txt` §9).
-- **Tabla de cola de 32 bytes por entrada** (`[body_end .. body_end + 32 * entry_count)`): Presente en **57/57** archivos (`32` B en `data/ttdb/ui/platform.ttpf` con `1` textura, `160` B en `pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf` con `5` texturas), seguida estrictamente de relleno `0x00` hasta `first_chunk_off` (**57/57**). Aparecen runs ASCII imprimibles de `4..17` bytes en las `57` tablas de cola; no se aisló una disposición de cadenas consistente. Probablemente identificadores con hash/cifrados por textura o descriptores GPU — su contenido exacto está **no determinado** (`raw/ttpf_summary.txt` §9).
+- **Tabla extra** (`[etpf_off + 16 + 16*entry_count .. etpf_off + 16 + body_size)`): Total `5,402,768` bytes (`0` bytes en `container_39`; `64` B = `8 x u64` en `container_52`; `32` B = `4 x u64` en `container_54`; `2,448` B = `306 x u64` en `container_01`). En `container_54` (`4 x u64`) y `container_01` (`306 x u64`), los valores son `uint64` estrictamente crecientes, mientras que en `container_52` (`8 x u64`) no están ordenados; su estructura y propósito exactos están **no determinados** (`raw/ttpf_summary.txt` §9).
+- **Tabla de cola de 32 bytes por entrada** (`[body_end .. body_end + 32 * entry_count)`): Presente en **57/57** archivos (`32` B en `container_39` con `1` textura, `160` B en `container_52` con `5` texturas), seguida estrictamente de relleno `0x00` hasta `first_chunk_off` (**57/57**). Aparecen runs ASCII imprimibles de `4..17` bytes en las `57` tablas de cola; no se aisló una disposición de cadenas consistente. Probablemente identificadores con hash/cifrados por textura o descriptores GPU — su contenido exacto está **no determinado** (`raw/ttpf_summary.txt` §9).
 
 ### 4.4 Censo de formatos DXGI y dimensiones (`357,115` entradas, `raw/ttpf_summary.txt` §§6–7)
 
@@ -140,9 +140,9 @@ python3 tools/ttpf.py --dds-header --width 1024 --height 512 --dxgi 98 --mips 6 
 
 ## 6. Población de streams BCPack en `textures.rpf` (medición previa)
 
-Antes de examinar `.ttpf`, se midió `textures.rpf` por separado para caracterizar la población de streams sueltos portadores de textura:
+Antes de examinar `.ttpf`, se midió `textures.rpf` por separado para caracterizar la población de streams sueltos portadores de textura (`raw/textures_summary.txt`):
 
-`textures.rpf` tiene dos clases de stream: **1,365** registros `rsc50` de `0.1 KiB` de media, y **1,384** streams `raw` de `132.7 KiB` de media. Los `rsc50` son índices; los datos viven en los `raw`.
+`textures.rpf` tiene dos clases de stream: **1,365** registros `rsc50` de `0.1 KiB` comprimidos de media, y **1,384** streams `raw` de `132.7 KiB` comprimidos de media. Los `rsc50` son índices; los datos viven en los `raw`.
 
 Se inflaron todos los streams `raw` de ese archivo y se midió: tamaño inflado real, su resto módulo 16, cuántos bloques de 4×4 de 16 bytes caben, y qué dimensiones de textura implican ese número de bloques.
 

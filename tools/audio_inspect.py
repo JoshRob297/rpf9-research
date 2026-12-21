@@ -24,6 +24,7 @@ from typing import Any
 ADAT_MAGIC = b"ADAT"
 RPF9_MAGIC_BYTES = b"9FPR"
 HEADER_MIN_SIZE = 16
+MAX_ADAT_HEADER_SIZE = 16 * 1024 * 1024
 SEEK_BLOCK_SIZE = 2048
 
 FLAG_VARIABLE_CHUNKS = 0x01
@@ -95,10 +96,14 @@ def parse_adat_header(data: bytes, offset: int = 0) -> dict[str, Any]:
     flags = (word1 >> 16) & 0xFF
     header_tag_b7 = (word1 >> 24) & 0xFF
 
-    if header_size < HEADER_MIN_SIZE or offset + header_size > len(data):
+    if (
+        header_size < HEADER_MIN_SIZE
+        or header_size > MAX_ADAT_HEADER_SIZE
+        or offset + header_size > len(data)
+    ):
         raise ValueError(
             f"ADAT header_size 0x{header_size:x} out of bounds at 0x{offset:x} "
-            f"(available={len(data) - offset})"
+            f"(available={len(data) - offset}, max={MAX_ADAT_HEADER_SIZE})"
         )
 
     pos = offset + HEADER_MIN_SIZE
@@ -324,6 +329,8 @@ def inspect_opus_data_block(data: bytes) -> dict[str, Any]:
     stereo_counts: Counter[int] = Counter()
     framing_errors = 0
 
+    if trailing:
+        framing_errors += 1
     for b in range(n_blocks):
         blk = data[b * SEEK_BLOCK_SIZE : (b + 1) * SEEK_BLOCK_SIZE]
         pos = 0
@@ -347,8 +354,7 @@ def inspect_opus_data_block(data: bytes) -> dict[str, Any]:
             total_packets += 1
             pos += 2 + pkt_len
         if not saw_terminator and not block_error:
-            if pos == SEEK_BLOCK_SIZE or (pos < SEEK_BLOCK_SIZE and any(blk[pos:])):
-                framing_errors += 1
+            framing_errors += 1
 
     return {
         "blocks_2048": n_blocks,
@@ -681,14 +687,17 @@ def scan_container_file(
                 break
             data = prev + chunk
             base = off - len(prev)
-            limit = len(data) - overlap if len(chunk) == buf_sz else len(data)
+            min_abs = off - 3
 
             pos = 0
             while True:
-                idx = data.find(ADAT_MAGIC, pos, limit)
+                idx = data.find(ADAT_MAGIC, pos)
                 if idx == -1:
                     break
                 abs_off = base + idx
+                if abs_off < min_abs:
+                    pos = idx + 4
+                    continue
                 if _is_plausible_adat_header_16(data, idx):
                     adat_offsets.append((abs_off, abs_off % 4096 == 0))
                 else:
@@ -697,9 +706,13 @@ def scan_container_file(
 
             pos = 0
             while True:
-                idx = data.find(RPF9_MAGIC_BYTES, pos, limit)
+                idx = data.find(RPF9_MAGIC_BYTES, pos)
                 if idx == -1:
                     break
+                abs_off = base + idx
+                if abs_off < min_abs:
+                    pos = idx + 4
+                    continue
                 if _is_valid_rpf9_header_64(data, idx):
                     rpf9_headers += 1
                 pos = idx + 4
@@ -856,14 +869,16 @@ def scan_container_file(
                     for ch in stream_chunks:
                         if (
                             ch["tag"] == 0x55
-                            and ch["size"] >= SEEK_BLOCK_SIZE
                             and aoff + ch["offset"] + ch["size"] <= file_size
                         ):
                             f.seek(aoff + ch["offset"])
                             d55 = f.read(min(ch["size"], 65536))
-                            res = inspect_opus_data_block(
-                                d55[: (len(d55) // SEEK_BLOCK_SIZE) * SEEK_BLOCK_SIZE]
-                            )
+                            if (
+                                ch["size"] > len(d55)
+                                and ch["size"] % SEEK_BLOCK_SIZE != 0
+                            ):
+                                opus_framing_errors += 1
+                            res = inspect_opus_data_block(d55)
                             opus_packets_sampled += res["packet_count"]
                             opus_framing_errors += res["framing_errors"]
 
@@ -999,9 +1014,13 @@ def _read_adat_window_at(path: Path, offset: int) -> bytes:
         if hdr16[:4] != ADAT_MAGIC:
             raise ValueError(f"Invalid ADAT magic at 0x{offset:x}: {hdr16[:4]!r}")
         _, _, _, hsz = struct.unpack("<4sIII", hdr16)
-        read_len = min(file_size - offset, max(hsz, HEADER_MIN_SIZE))
+        if hsz < HEADER_MIN_SIZE or hsz > MAX_ADAT_HEADER_SIZE or hsz > file_size - offset:
+            raise ValueError(
+                f"ADAT header_size 0x{hsz:x} out of bounds at 0x{offset:x} "
+                f"(available={file_size - offset}, max={MAX_ADAT_HEADER_SIZE})"
+            )
         f.seek(offset)
-        hbuf = f.read(read_len)
+        hbuf = f.read(hsz)
         parsed = parse_adat_header(hbuf, offset=0)
         total_need = min(file_size - offset, max(hsz, parsed["max_chunk_end"]))
         if total_need > len(hbuf):

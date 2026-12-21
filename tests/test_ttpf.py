@@ -371,17 +371,43 @@ class TestDdsHeaderHelper(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ttpf.build_dds_header(**args)
 
+        with self.assertRaises(ValueError):
+            ttpf.build_dds_header(0xFFFFFFFF, 1, 28)
+
+        for width in ("4294967296", "4294967295"):
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "tools" / "ttpf.py"),
+                    "--dds-header",
+                    "--width",
+                    width,
+                    "--height",
+                    "1",
+                    "--dxgi",
+                    "28",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("Error:", proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr)
+
         proc = subprocess.run(
             [
                 sys.executable,
                 str(ROOT / "tools" / "ttpf.py"),
                 "--dds-header",
                 "--width",
-                "4294967296",
+                "128",
                 "--height",
                 "128",
                 "--dxgi",
                 "71",
+                "--out",
+                "/nonexistent/dir/out.dds",
             ],
             capture_output=True,
             text=True,
