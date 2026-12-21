@@ -141,3 +141,27 @@ negative_4kb_scan packs.rpf (4798213264 bytes): adat_4kb=0 awc_4kb=0
 negative_4kb_scan anim.rpf (4407626384 bytes): adat_4kb=0 awc_4kb=0
 negative_4kb_scan navmeshes.rpf (6707512496 bytes): adat_4kb=0 awc_4kb=0
 negative_4kb_scan movies.rpf (8832481776 bytes): adat_4kb=0 awc_4kb=0
+
+## 4. Additional Header, Descriptor and Offset Cross-Checks
+# Command: ad-hoc read-only scan over retail audio.rpf and repo sample windows
+audio_rpf_bytes                       : 28543454672
+adat_plausible_total                  : 7162 (aligned=7159, unaligned=3, false_4b_hits=12)
+unaligned_adat_offsets                : 0x2354370, 0x1129db950, 0x28022ed20
+sample_window_adat_offsets            : shared_minigame000.head.bin=0x95000, shared_minigame000.q1.bin=0x1b60fc
+flags01_banks                         : 5091
+bank_tag_0x04xxxxxx                   : 5091/5091
+flat_banks_top3_sum_eq_chunk_count    : 2071/2071
+format_0x76_total_parsed              : 1600115
+unk_0x1a_eq_0xCB58                    : 119539 (opus=119324, pcm_f32le=192, pcm_s16le=15, xma2=8)
+unk_0x1a_distinct_values              : 54960
+xma2_preskip_eq_ceil_spc_128          : 1818/1818
+midi_chunks                           : 2
+midi @0x27e00e6a0 (bank=0x27dcd2000 + 0x33c6a0): size=453 has_MThd=True has_MTrk=True
+midi @0x27dde5cd0 (bank=0x27dcd2000 + 0x113cd0): size=3068 has_MThd=True has_MTrk=True
+levels_rpf_bytes                      : 76155065056 (70.9 GiB; not scanned)
+prefix_region_end                     : 0x129b000 (19509248 bytes, 18.6 MiB)
+distance_0x400000_to_0x129b000        : 15314944 bytes (14.6 MiB)
+total_adat_banks_scanned              : 7815 (7162 + 638 + 15)
+data_0x55_2048_aligned                : 1603104/1603123 (99.9988%)
+unk_0x1a_0xCB58_decimal               : 52056
+opus_packets_total_repo_samples       : 46726 (30558 + 14636 + 1532)

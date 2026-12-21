@@ -20,8 +20,9 @@ rpf9 = "rpf9_tools.cli:main"
 [tool.setuptools.dynamic]
 version = {attr = "rpf9_tools.__version__"}
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["rpf9_tools", "rpf9_tools._tools"]
+package-dir = {"" = "src", "rpf9_tools._tools" = "tools"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

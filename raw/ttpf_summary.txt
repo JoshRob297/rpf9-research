@@ -177,3 +177,34 @@ pack/shared_minigame000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf	1427712	
 pack/story000/data/ttdb/maps/ttdb_maps.ttpf	697378560	7359	1192837120	0x16000000	231	0x00000000	3019	56160	0x34700
 pack/story000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf	222333440	512	472535040	0x16000000	17	0x00000000	204	3472	0x4100
 pack/story000/data/ttdb/vfx/ttdb_vfx.ttpf	3357184	53	13086720	0x16000000	2	0x00000000	18	576	0x1200
+
+## 9. Descriptor, Extra-Table and Payload Cross-Checks (57 files)
+# Command: ad-hoc read-only scan over all retail .ttpf using tools/ttpf.py parsers
+files_scanned                         : 57
+validation_pass                       : 57/57
+textures_total                        : 357115
+d1_low3_counts                        : {0: 50056, 1: 99947, 2: 230, 3: 206882}
+(d1 & 3) + 1 == rds5_chunks_per_tex   : 304225/357115
+(d1 & 3) + 1 != rds5_chunks_per_tex   : 52890
+mismatch_pairs (d1&3, chunks)         : (3,3)=41846, (1,1)=10818, (2,9)=98, (3,5)=97, (2,6)=8, (1,4)=6, (3,8)=5, (1,96)=2, (1,64)=1, (1,16)=1
+max_chunks_per_texture                : 128
+entries_over_4mib_virtual             : 2392
+over_4mib_chunk_counts                : {3: 34, 4: 2256, 5: 97, 7: 1, 96: 3, 128: 1}
+slices_or_depth_counts                : {1: 356418, 2: 19, 3: 99, 6: 567, 8: 3, 16: 1, 32: 4, 48: 2, 64: 2}
+slices_by_resource_type               : {('2d',1):356402, ('2d_array',1):16, ('2d_array',2):19, ('2d_array',3):99, ('2d_array',8):2, ('2d_array',16):1, ('2d_array',32):2, ('2d_array',48):2, ('2d_array',64):2, ('3d',8):1, ('3d',32):2, ('cubemap',6):567}
+d1_byte3_distinct_values              : 12 -> [0, 1, 2, 3, 9, 10, 11, 12, 16, 17, 18, 19] (0x00..0x13)
+d1_byte3_counts                       : {0: 39272, 1: 70480, 2: 195863, 3: 50800, 9: 90, 10: 75, 11: 122, 12: 280, 16: 11, 17: 17, 18: 94, 19: 11}
+d3_zero_entries                       : 178453 (50.0% of 357115)
+d3_nonzero_entries                    : 178662
+d3_distinct_nonzero_values            : 23
+etpf_extra_table_bytes_total          : 5402768
+etpf_extra_table_examples:
+  data/ttdb/ui/platform.ttpf                                   : bytes=0
+  pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf           : bytes=64 u64=8 ascending=False
+  pack/shared_minigame000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf: bytes=32 u64=4 ascending=True
+  data/ttdb/graphics/ttdb_graphics.ttpf                        : bytes=2448 u64=306 ascending=True
+tail_32b_table_present                : 57/57
+tail_32b_table_examples               : data/ttdb/ui/platform.ttpf=32B/1tex, pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf=160B/5tex
+tail_table_longest_printable_ascii_run: {4:2, 5:1, 6:1, 7:1, 8:2, 9:4, 10:5, 11:9, 12:13, 13:12, 14:3, 15:2, 16:1, 17:1}
+raw_chunks_exact_payload_eq_vbytes    : 5/5
+zlib_unused_data_sample               : 281/281 (up to 5 chunks per file)

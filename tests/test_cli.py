@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -116,6 +117,87 @@ class TestCliMeta(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0)
         self.assertEqual(proc.stdout.strip(), f"rpf9 {__version__}")
+
+    def test_installed_wheel_runs_outside_repo(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            source.mkdir()
+            for name in ("pyproject.toml", "README.md", "LICENSE"):
+                shutil.copy2(ROOT / name, source / name)
+            shutil.copytree(ROOT / "src", source / "src")
+            shutil.copytree(ROOT / "tools", source / "tools")
+
+            wheel_dir = root / "wheels"
+            wheel_dir.mkdir()
+            build_cmd = [
+                sys.executable,
+                "-m",
+                "pip",
+                "wheel",
+                "--no-deps",
+                "--wheel-dir",
+                str(wheel_dir),
+                str(source),
+            ]
+            build = subprocess.run(
+                build_cmd[:4] + ["--no-build-isolation"] + build_cmd[4:],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if build.returncode != 0 and "No module named 'setuptools'" in build.stderr:
+                build = subprocess.run(
+                    build_cmd,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+            self.assertEqual(build.returncode, 0, build.stderr)
+            wheels = list(wheel_dir.glob("rpf9_tools-*.whl"))
+            self.assertEqual(len(wheels), 1, build.stdout + build.stderr)
+
+            site = root / "site"
+            install = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--no-deps",
+                    "--target",
+                    str(site),
+                    str(wheels[0]),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(install.returncode, 0, install.stderr)
+
+            env = os.environ.copy()
+            env["PYTHONPATH"] = str(site)
+            env.pop("RPF9_TOOLS_DIR", None)
+            outside = root / "outside"
+            outside.mkdir()
+            for cmd, flag in (
+                ("inspect", "--payload"),
+                ("resolve", "--verify"),
+                ("index", "--keep-db"),
+                ("merge", "--source"),
+                ("names", "--validate"),
+            ):
+                with self.subTest(cmd=cmd):
+                    proc = subprocess.run(
+                        [sys.executable, "-m", "rpf9_tools.cli", cmd, "--help"],
+                        cwd=outside,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    self.assertIn(flag, proc.stdout)
 
 
 class TestCliDispatchSynthetic(unittest.TestCase):

@@ -407,11 +407,22 @@ def inspect_streaming_data_block(data: bytes, channel_count: int) -> dict[str, A
                 "unk_0x14": f5,
             }
         )
+    packet_table_end = hdr_bytes + total_packet_entries * 4
+    if packet_table_end > len(data):
+        raise ValueError(
+            f"Streaming DATA packet table ends at {packet_table_end}, "
+            f"past block size {len(data)}"
+        )
+    if packet_table_end > SEEK_BLOCK_SIZE:
+        raise ValueError(
+            f"Streaming DATA packet table ends at {packet_table_end}, "
+            f"past documented {SEEK_BLOCK_SIZE}-byte table window"
+        )
     return {
         "channel_count": channel_count,
         "channels": channels,
         "total_packet_entries": total_packet_entries,
-        "packet_table_end_offset": hdr_bytes + total_packet_entries * 4,
+        "packet_table_end_offset": packet_table_end,
     }
 
 
@@ -451,6 +462,9 @@ def _validate_adat(
             co = ch["offset"]
             cs = ch["size"]
             if base_offset + co + cs > len(data):
+                issues.append(
+                    f"{ch['tag_name']} chunk at 0x{co:x}+{cs} exceeds buffer {len(data)}"
+                )
                 continue
             if ch["tag"] == 0x76 and cs != 32:
                 issues.append(f"FORMAT (0x76) chunk size {cs} != 32")
@@ -539,9 +553,12 @@ def inspect_adat(
                         "matches_data_size": len(data_slice) == fmt_info["total_samples"] * 4,
                     }
             elif stream_fmt_info is not None and (parsed["flags"] & FLAG_STREAMING_BANK):
-                data_framing = inspect_streaming_data_block(
-                    data_slice, stream_fmt_info["channel_count"]
-                )
+                try:
+                    data_framing = inspect_streaming_data_block(
+                        data_slice, stream_fmt_info["channel_count"]
+                    )
+                except ValueError as exc:
+                    data_framing = {"error": str(exc)}
 
         summary: dict[str, Any] = {
             "stream_index": s_idx,
@@ -716,10 +733,7 @@ def scan_container_file(
             total_chunks += parsed["chunk_count"]
             total_adat_span_bytes += parsed["max_chunk_end"]
 
-            if validate:
-                issues = _validate_adat(parsed)
-                if issues:
-                    validation_failures += 1
+            issues: list[str] = _validate_adat(parsed) if validate else []
 
             r2 = parsed["region2_meta_offset"]
             if r2 is not None:
@@ -747,6 +761,10 @@ def scan_container_file(
                 if ct in (0x76, 0x48):
                     if aoff + co + cs > file_size:
                         truncated_metadata_chunks += 1
+                        if validate:
+                            issues.append(
+                                f"{ch['tag_name']} chunk at 0x{co:x}+{cs} exceeds file size"
+                            )
                         continue
                     meta_targets.append((co, co + cs))
                     if ct == 0x76:
@@ -774,7 +792,11 @@ def scan_container_file(
                     off_in = co - starts[mi]
                     cb = bufs[mi][off_in : off_in + cs]
                     if len(cb) < 32:
+                        if validate:
+                            issues.append(f"FORMAT (0x76) chunk truncated: {len(cb)} < 32")
                         continue
+                    if cs != 32 and validate:
+                        issues.append(f"FORMAT (0x76) chunk size {cs} != 32")
                     fmt = parse_format_chunk(cb)
                     codecs_0x76[fmt["codec_name"]] += 1
                     sample_rates_0x76[fmt["sample_rate"]] += 1
@@ -786,14 +808,18 @@ def scan_container_file(
                     cb = bufs[mi][off_in : off_in + cs]
                     try:
                         sf = parse_stream_format_chunk(cb)
-                    except ValueError:
-                        validation_failures += 1
+                    except ValueError as exc:
+                        if validate:
+                            issues.append(f"STREAMFORMAT (0x48) invalid: {exc}")
                         continue
                     block_sizes_0x48[sf["block_size"]] += 1
                     channels_per_0x48[sf["channel_count"]] += 1
                     for rec in sf["channels"]:
                         codecs_0x48[rec["codec_name"]] += 1
                         sample_rates_0x48[rec["sample_rate"]] += 1
+
+            if validate and issues:
+                validation_failures += 1
 
             if check_data:
                 for ch in parsed["chunks"]:

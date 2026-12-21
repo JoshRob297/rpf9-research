@@ -10,14 +10,14 @@ Solo conteos, offsets e histogramas de formato — no se publica ningún payload
 
 ## 1. Dónde vive `ADAT` (y por qué falta `AWC`)
 
-El muestreo inicial de `audio.rpf` (`§7`) infló los primeros 60 streams zlib en `audio.head.bin` y no encontró magia `ADAT` ni `AWC`, porque los primeros **19.5 MiB** (`[0x0 .. 0x129b000)`) de `audio.rpf` son una región anidada `RPF9` de metadatos, no de bancos de audio (`raw/audio_summary.txt` §3). El escaneo completo del corpus retail establece dónde residen los contenedores de audio:
+El muestreo inicial de `audio.rpf` (`§7`) infló los primeros 60 streams zlib en `audio.head.bin` y no encontró magia `ADAT` ni `AWC`, porque los primeros **18.6 MiB** (`19,509,248` B, `[0x0 .. 0x129b000)`) de `audio.rpf` son una región anidada `RPF9` de metadatos, no de bancos de audio (`raw/audio_summary.txt` §3). El escaneo completo del corpus retail establece dónde residen los contenedores de audio:
 
-1. **`audio.rpf` (`28,543,454,672` B / `26.58` GiB)** contiene **104** cabeceras `9FPR` válidas (`1` externa + `103` contenedores anidados) y **7,162** bancos de audio `ADAT` (**7,159** alineados a fronteras de `4,096` bytes + **3** sin alinear a 4 KiB en offsets de 16 bytes `0x2354370`, `0x1129db950`, `0x28022ed20`; además de **12** coincidencias aleatorias falsas de 4 bytes `ADAT` dentro de datos comprimidos).
+1. **`audio.rpf` (`28,543,454,672` B / `26.58` GiB)** contiene **104** cabeceras `9FPR` válidas (`1` externa + `103` contenedores anidados) y **7,162** bancos de audio `ADAT` (**7,159** alineados a fronteras de `4,096` bytes + **3** sin alinear a 4 KiB en offsets de 16 bytes `0x2354370`, `0x1129db950`, `0x28022ed20`; además de **12** coincidencias aleatorias falsas de 4 bytes `ADAT` dentro de datos comprimidos) (`raw/audio_summary.txt` §§1, 4).
    - **Prefijo `[0x0 .. 0x129b000)`**: Contiene la cabecera `9FPR` externa (`0x0`), el primer `9FPR` anidado (`0x2000`) y **838** streams zlib (**820** de exactamente `65,536` B; **14** con la firma `0x045a88ea` de `audMetadata`), seguidos del segundo `9FPR` anidado (`0x1294000`) (`raw/audio_summary.txt` §3).
    - **Tramo de bancos de audio `[0x129b000 .. EOF)`**: Los **7,162** contenedores `ADAT` abarcan **28,505,691,532** bytes (`26.55` GiB, **99.87%** de `audio.rpf`) y alojan **1,606,241** ranuras de stream y **7,652,865** chunks (`22,687,824,934` B / `21.13` GiB en chunks `0x55` `DATA`) (`raw/audio_summary.txt` §1).
-2. **`pack/shared_minigame000/shared_minigame000.rpf` (`810,581,008` B)** contiene **638** contenedores `ADAT` alineados a 4 KiB (**4,334** ranuras de stream, **23,048** chunks, `359,078,504` B de tramo), dos de los cuales también aparecen en las muestras del repositorio (`shared_minigame000.head.bin` en `0x95000` y `shared_minigame000.q1.bin` en `0x1b60fc`) (`raw/audio_summary.txt` §§1–2).
+2. **`pack/shared_minigame000/shared_minigame000.rpf` (`810,581,008` B)** contiene **638** contenedores `ADAT` alineados a 4 KiB (**4,334** ranuras de stream, **23,048** chunks, `359,078,504` B de tramo), dos de los cuales también aparecen en las muestras del repositorio (`shared_minigame000.head.bin` en `0x95000` y `shared_minigame000.q1.bin` en `0x1b60fc`) (`raw/audio_summary.txt` §§1–2, 4).
 3. **`pack/story000_restofworld/story000_restofworld.rpf` (`198,354,992` B)** contiene **15** contenedores `ADAT` alineados a 4 KiB (**76** ranuras de stream, **115** chunks, `8,908,216` B de tramo) (`raw/audio_summary.txt` §1).
-4. **Escaneos negativos**: Otros diez archivos `.rpf` raíz (`common`, `data`, `script`, `shaders`, `textures`, `appdata0`, `packs`, `anim`, `navmeshes`, `movies`) devolvieron **0** contenedores `ADAT` alineados a 4 KiB y **0** cabeceras `AWC` alineadas a 4 KiB (`raw/audio_summary.txt` §3). Nota: `levels.rpf` (`76.1` GiB) y los restantes `.rpf` de `pack/*` no se escanearon exhaustivamente en `raw/audio_summary.txt`.
+4. **Escaneos negativos**: Otros diez archivos `.rpf` raíz (`common`, `data`, `script`, `shaders`, `textures`, `appdata0`, `packs`, `anim`, `navmeshes`, `movies`) devolvieron **0** contenedores `ADAT` alineados a 4 KiB y **0** cabeceras `AWC` alineadas a 4 KiB (`raw/audio_summary.txt` §3). Nota: `levels.rpf` (`76,155,065,056` B = `70.9` GiB) y los restantes `.rpf` de `pack/*` no se escanearon exhaustivamente en `raw/audio_summary.txt` (`raw/audio_summary.txt` §4).
 
 No se observó ninguna magia de cabecera `AWC` independiente en los archivos escaneados (`ADAT` es el formato contenedor de RAGE 9 que porta la disposición de chunks de audio de RAGE).
 
@@ -44,8 +44,8 @@ Solo aparecen cuatro combinaciones de flags en los **7,815** contenedores (`audi
 
 | Bit de flag | Nombre / Rol | Comportamiento observado y certeza |
 |---|---|---|
-| `0x01` | `VARIABLE_CHUNKS` (`0x21`, `0x25`, `0x61`) | **Confirmado**: Inserta tabla `u16[stream_count]` de índices de inicio de chunk, `u32` `bank_tag` (`0x04xxxxxx` en los `5,088` bancos con `flags & 0x01` de `audio.rpf`) y `u32[stream_count]` auxiliares antes de la tabla empaquetada `u32[stream_count]` de IDs de stream. Si está a `0` (`0x02`), los tres se omiten y solo está presente `u32[stream_count]`. |
-| `0x02` | `FLAT_STREAM_IDS` (`0x02`) | **Confirmado**: Cabecera mínima (`16 + 4 * stream_count + 8 * chunk_count`). El rango de chunks de cada stream se decodifica directamente de los 3 bits altos (`entry >> 29`) de su ID de stream `u32` (`2,071 / 2,071` coinciden exactamente con `chunk_count` en `audio.rpf`). |
+| `0x01` | `VARIABLE_CHUNKS` (`0x21`, `0x25`, `0x61`) | **Confirmado**: Inserta tabla `u16[stream_count]` de índices de inicio de chunk, `u32` `bank_tag` (`0x04xxxxxx` en los `5,091` bancos con `flags & 0x01` de `audio.rpf`; `raw/audio_summary.txt` §4) y `u32[stream_count]` auxiliares antes de la tabla empaquetada `u32[stream_count]` de IDs de stream. Si está a `0` (`0x02`), los tres se omiten y solo está presente `u32[stream_count]`. |
+| `0x02` | `FLAT_STREAM_IDS` (`0x02`) | **Confirmado**: Cabecera mínima (`16 + 4 * stream_count + 8 * chunk_count`). El rango de chunks de cada stream se decodifica directamente de los 3 bits altos (`entry >> 29`) de su ID de stream `u32` (`2,071 / 2,071` coinciden exactamente con `chunk_count` en `audio.rpf`; `raw/audio_summary.txt` §4). |
 | `0x04` | `STREAMING_BANK` (`0x25`) | **Confirmado**: Banco multicanal de streaming que porta un chunk `0x48` `STREAMFORMAT` (`3,008 / 3,008` en `audio.rpf`, `7 / 7` en `shared_minigame000.rpf`, `13 / 13` en `story000_restofworld.rpf`). El stream `0` posee los chunks mientras los streams `1..N` actúan como ranuras de canal. |
 | `0x20` | `PACKED_0x20` (`0x21`, `0x25`, `0x61`) | **No determinado**: Siempre activo junto con el bit `0x01` e inactivo cuando `0x02` está activo; no se aisló un efecto estructural independiente en los `7,815` contenedores. |
 | `0x40` | `SPLIT_REGION` (`0x61`) | **Confirmado**: Inserta un `u32` `region2_meta_offset` en `+0x10` (justo antes de `u16[stream_count]`), apuntando al inicio de un segundo bloque de metadatos dentro del banco (`meta=True` en `810 / 810` contenedores `0x61`; `777 / 810` además tienen un chunk `0x55` `DATA` que termina exactamente en ese offset) (`raw/audio_summary.txt` §1). |
@@ -83,7 +83,7 @@ Aparecen once etiquetas de chunk en los **7,652,865** chunks de `audio.rpf`, **2
 | `0x48` | `STREAMFORMAT` | 3,008 | **Confirmado**: Cabecera de banco en streaming (`12` B) + `channel_count * 16` B de descriptores de canal (`§4.2`). |
 | `0x5a` | `TAG_0x5A` | 1,185 | **No determinado**: Registros estructurados de tamaño variable observados en bancos de voz/XMA2; esquema sin aislar. |
 | `0xd9` | `TAG_0xD9` | 804 | **No determinado**: Tabla indexada de tamaño variable observada junto a `0x5a`; esquema sin aislar. |
-| `0x68` | `MIDI` | 2 | **Confirmado**: Archivo Standard MIDI (magia `b"MThd"` / `b"MTrk"` verificada en `@0x27dcd2000 + 0x33c6a0`, `453` B). |
+| `0x68` | `MIDI` | 2 | **Confirmado**: Archivo Standard MIDI (magia `b"MThd"` / `b"MTrk"` verificada en `@0x27dcd2000 + 0x33c6a0`, `453` B; `raw/audio_summary.txt` §4). |
 
 ---
 
@@ -99,11 +99,11 @@ Aparecen once etiquetas de chunk en los **7,652,865** chunks de `audio.rpf`, **2
 | `0x0a` | `i16` | `headroom` | **Plausible**: Margen de pico / escala de ganancia con signo en centibelios/milibelios. |
 | `0x0c` | `u32` | `samples_per_channel` | **Confirmado** para Opus/PCM_S16LE/XMA2 (conteo exacto de muestras sin relleno por canal); en `pcm_f32le` (`0x02`) guarda un conteo activo menor que `+0x00`. |
 | `0x10` | `u16` | `unk_0x10` | **No determinado**: Observado como `0` en los streams muestreados. |
-| `0x12` | `u16` | `preskip_or_unk_0x12` | **Correlación confirmada en XMA2 / No determinado general**: `0` en Opus/PCM; igual a `ceil(samples_per_channel / 128)` (conteo de subframes de `128` muestras) en `4 / 4` streams XMA2 comprobados. |
+| `0x12` | `u16` | `preskip_or_unk_0x12` | **Correlación confirmada en XMA2 / No determinado general**: `0` en Opus/PCM; igual a `ceil(samples_per_channel / 128)` (conteo de subframes de `128` muestras) en `1,818 / 1,818` streams XMA2 de `audio.rpf` (`raw/audio_summary.txt` §4). |
 | `0x14` | `u16` | `loop_unk_0x14` | **No determinado**: Observado como `0` en los streams muestreados. |
 | `0x16` | `i16` | `loop_flag_0x16` | **Plausible**: `-1` (`0xFFFF`) en streams sin bucle, `0` en streams con bucle (también `0` en `pcm_s16le` / `xma2` muestreados). |
 | `0x18` | `u16` | `end_sample_lo16` | **Confirmado**: `(samples_per_channel - 1) & 0xFFFF` (o `0xFFFF` en algunas variantes de flag de bucle). |
-| `0x1a` | `u16` | `unk_0x1a` | **No determinado**: `0xCB58` (`52,056`) aparece en `119,539` entradas entre códecs; varía por stream en otras (probado frente a códecs/frecuencias sin mapeo único). |
+| `0x1a` | `u16` | `unk_0x1a` | **No determinado**: `0xCB58` (`52,056`) aparece en `119,539` entradas entre códecs; varía por stream en otras (probado frente a códecs/frecuencias sin mapeo único; `raw/audio_summary.txt` §4). |
 | `0x1c` | `u8` | `codec_id` | **Confirmado**: `0` = `pcm_s16le`, `2` = `pcm_f32le`, `5` = `xma2`, `11` = `opus`. |
 | `0x1d` | `u8` | `channels` | **Confirmado**: Número de canales (`1` = mono, `2` = estéreo). |
 | `0x1e` | `u16` | `reserved_0x1e` | **Cero confirmado**: `0x0000` en `1,600,115 / 1,600,115` chunks de `audio.rpf`. |
@@ -166,4 +166,4 @@ Conservado del estudio inicial previo al escaneo completo de `ADAT`:
 
 - `audio.rpf` contiene **838** streams zlib en su región prefijo `[0x5000 .. 0x1294000)` (dentro del `RPF9` anidado en `0x2000`).
 - Inflar los primeros 60 streams de `audio.head.bin` produjo `0xffffffff` (`6`), `0x00000000` (`5`), `0x0000803f` (`2`, float `1.0`), ASCII de identificadores de clip (`1`) y patrones float/PCM (`46`), con **0** magias `ADAT` o `AWC` en el offset cero de stream.
-- El escaneo completo del archivo (`§1`) muestra por qué: `audio.head.bin` (`[0x0 .. 0x400000)`) termina dentro de la región prefijo `audMetadata`, **8.6 MiB** antes de que aparezca el primer banco de audio `ADAT` en `0x129b000`.
+- El escaneo completo del archivo (`§1`) muestra por qué: `audio.head.bin` (`[0x0 .. 0x400000)`) termina dentro de la región prefijo `audMetadata`, **14.6 MiB** (`15,314,944` B) antes de que aparezca el primer banco de audio `ADAT` en `0x129b000`.

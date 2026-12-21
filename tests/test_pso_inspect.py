@@ -293,6 +293,63 @@ class TestPsoInspect(unittest.TestCase):
         self.assertEqual(r_rds5["status"], "encrypted_or_packed_no_key")
         self.assertFalse(r_rds5["valid_structure"])
 
+    def test_psin_validation_requires_recognized_sections(self) -> None:
+        chks = _chunk(b"CHKS", struct.pack(">II", 24, 0x12345678) + b"zppp")
+        psin_only = _chunk(b"PSIN", b"p" * 8) + chks
+        self.assertFalse(pso_inspect.inspect_psin(psin_only)["valid_structure"])
+
+        pmap_no_psch = (
+            _chunk(b"PSIN", b"p" * 8)
+            + _chunk(b"PMAP", struct.pack(">IIH", 0, 0, 0) + b"p" * 6)
+            + _chunk(b"PSIG", struct.pack(">I", 0))
+            + _chunk(b"STNS", b"\x00" * 4)
+            + chks
+        )
+        self.assertFalse(pso_inspect.inspect_psin(pmap_no_psch)["valid_structure"])
+
+    def test_rbf0_empty_header_and_truncated_tables(self) -> None:
+        empty = pso_inspect.inspect_rbf0(b"RBF0" + pso_inspect.RBF0_RAGE9_EXT_HDR)
+        self.assertFalse(empty["valid_structure"])
+        self.assertEqual(empty["error"], "no_root_element")
+        for raw in (b"EDUP", b"ETPF"):
+            res = pso_inspect.inspect_buffer(raw)
+            self.assertFalse(res["valid_structure"])
+            self.assertEqual(res["error"], "header_too_short")
+
+    def test_main_reports_missing_file_without_traceback(self) -> None:
+        import io
+        from contextlib import redirect_stderr
+
+        err = io.StringIO()
+        with redirect_stderr(err):
+            rc = pso_inspect.main(["/nonexistent/does-not-exist.rpf"])
+        self.assertEqual(rc, 1)
+        self.assertIn("Error:", err.getvalue())
+        self.assertNotIn("Traceback", err.getvalue())
+
+    def test_reassembly_exact_multiple_does_not_eat_next_psin(self) -> None:
+        exact = build_synthetic_lsch_psin(instance_sizes=(130556,))
+        self.assertEqual(len(exact), 131072)
+        blk1 = exact[:65536]
+        blk2 = exact[65536:]
+        next_psin = build_synthetic_pmap_psin(include_stdn=False)
+        fake_rpf = (
+            b"9FPR"
+            + (b"\x00" * 60)
+            + (b"\xff" * 64)
+            + zlib.compress(blk1, level=9)
+            + zlib.compress(blk2, level=9)
+            + (b"\x00" * 16)
+            + zlib.compress(next_psin, level=9)
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "exact.rpf"
+            path.write_bytes(fake_rpf)
+            rep = pso_inspect.scan_rpf9(path, reassemble_64k=True)
+            self.assertEqual(rep["raw_stream_starts"]["PSIN"], 2)
+            self.assertEqual(rep["psin"]["total"], 2)
+            self.assertEqual(rep["psin"]["valid"], 2)
+
     def test_rpf9_scan_with_64k_reassembly_and_cli(self) -> None:
         # Construct a synthetic 2-block (>64 KiB) PSIN stream + single PSIN + RBF0
         big_psin = build_synthetic_lsch_psin(instance_sizes=(70000,))

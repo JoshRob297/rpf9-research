@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import os
 import sys
+from importlib import resources
 from pathlib import Path
 from types import ModuleType
 from typing import Sequence
@@ -56,31 +56,55 @@ def find_tools_dir() -> Path:
         if candidate.is_dir() and (candidate / "rpf9.py").is_file():
             return candidate
     raise FileNotFoundError(
-        "Could not locate the 'tools/' directory; install in editable mode "
-        "(pip install -e .) or set RPF9_TOOLS_DIR."
+        "Could not locate the 'tools/' directory; set RPF9_TOOLS_DIR or "
+        "install a wheel that bundles rpf9_tools._tools."
     )
 
 
-def load_tool_module(script_name: str) -> ModuleType:
-    """Load a tool module from ``tools/`` without mutating ``sys.path``."""
+def _package_tool_resource(script_name: str):
+    """Return the packaged ``rpf9_tools._tools`` resource, if available."""
+    try:
+        candidate = resources.files("rpf9_tools._tools").joinpath(script_name)
+    except (ModuleNotFoundError, FileNotFoundError):
+        return None
+    if candidate.is_file():
+        return candidate
+    return None
+
+
+def _read_tool_source(script_name: str) -> tuple[str, str]:
+    """Read a tool script from an env override, the wheel resources, or ``tools/``."""
+    env_dir = os.environ.get("RPF9_TOOLS_DIR")
+    if env_dir:
+        override = Path(env_dir) / script_name
+        if override.is_file():
+            return override.read_text(encoding="utf-8"), str(override)
+
+    resource = _package_tool_resource(script_name)
+    if resource is not None:
+        return resource.read_text(encoding="utf-8"), str(resource)
+
     tools_dir = find_tools_dir()
     tool_path = tools_dir / script_name
     if not tool_path.is_file():
         raise FileNotFoundError(f"Tool script not found: {tool_path}")
+    return tool_path.read_text(encoding="utf-8"), str(tool_path)
 
-    mod_name = f"rpf9_tools._tools.{tool_path.stem}"
+
+def load_tool_module(script_name: str) -> ModuleType:
+    """Load a tool module without mutating ``sys.path``."""
+    mod_name = f"rpf9_tools._tools.{Path(script_name).stem}"
     cached = sys.modules.get(mod_name)
     if cached is not None:
         return cached
 
-    spec = importlib.util.spec_from_file_location(mod_name, tool_path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Cannot load tool module spec from {tool_path}")
-
-    module = importlib.util.module_from_spec(spec)
+    source, filename = _read_tool_source(script_name)
+    module = ModuleType(mod_name)
+    module.__file__ = filename
+    module.__package__ = mod_name.rpartition(".")[0]
     sys.modules[mod_name] = module
     try:
-        spec.loader.exec_module(module)
+        exec(compile(source, filename, "exec"), module.__dict__)
     except Exception:
         sys.modules.pop(mod_name, None)
         raise

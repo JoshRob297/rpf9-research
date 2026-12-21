@@ -263,6 +263,31 @@ class TestTtpfParser(unittest.TestCase):
         self.assertFalse(rep_trunc["validation"]["valid"])
         self.assertIn("rds5_last_offset_equals_file_size", rep_trunc["validation"]["errors"])
 
+    def test_inspect_file_rejects_out_of_bounds_tables(self) -> None:
+        # Huge u04 table count must fail before attempting a huge read.
+        hdr = struct.pack("<4s5I", b"RDS5", 0xFFFFFFFF, 0, 0x16000000, 1, 0)
+        with tempfile.NamedTemporaryFile(suffix=".ttpf", delete=False) as tf:
+            tf.write(hdr + b"\x00" * 64)
+            bad_u04 = Path(tf.name)
+        try:
+            with self.assertRaises(ValueError):
+                ttpf.inspect_file(bad_u04)
+        finally:
+            os.unlink(bad_u04)
+
+        # Huge ETPF entry_count with a tiny body must fail before reading entries.
+        buf = bytearray(272)
+        buf[:24] = struct.pack("<4s5I", b"RDS5", 3, 0x1000, 0x16000000, 1, 0)
+        buf[256:272] = struct.pack("<4s3I", b"ETPF", 0x27A, 1_000_000, 16)
+        with tempfile.NamedTemporaryFile(suffix=".ttpf", delete=False) as tf:
+            tf.write(buf)
+            bad_etpf = Path(tf.name)
+        try:
+            with self.assertRaises(ValueError):
+                ttpf.inspect_file(bad_etpf)
+        finally:
+            os.unlink(bad_etpf)
+
     def test_file_inspection_and_cli(self) -> None:
         blob = _build_synthetic_ttpf()
         with tempfile.NamedTemporaryFile(suffix=".ttpf", delete=False) as tf:

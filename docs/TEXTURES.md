@@ -46,13 +46,13 @@ Across all **57** files there are **1,026,890** `RDS5` table entries (**1,026,83
 | `w0[26..29]` | `(w0 >> 26) & 0xF` | **Confirmed**: Chunk compression codec (`8` = zlib `78 da`; `1..7` = Xbox hardware BCPack keyed by BCn block format; `0` = raw/uncompressed) | `raw/ttpf_summary.txt` §5 |
 | `w0[30..31]` | `w0 >> 30` | **Confirmed**: Low 2 bits `[0..1]` of the 22-bit virtual 4 KiB page index | `raw/ttpf_summary.txt` §2 |
 | `w1[0..19]` | `w1 & 0xFFFFF` | **Confirmed**: High 20 bits `[2..21]` of the virtual 4 KiB page index (`vpage = ((w1 & 0xFFFFF) << 2) | (w0 >> 30)`). Monotonically non-decreasing (`57/57`); chunk virtual size `(next_vpage - vpage) * 4096 <= 4 MiB` (`57/57`) | `raw/ttpf_summary.txt` §§1–2 |
-| `w1[20..31]` | `w1 >> 20` | **Confirmed**: Exact count of trailing `0x00` padding bytes at the end of the 256-byte-padded chunk span (`exact_payload_bytes = span_bytes - (w1 >> 20)`), verified against zlib `unused_data` | `raw/ttpf_summary.txt` §4 |
+| `w1[20..31]` | `w1 >> 20` | **Confirmed**: Exact count of trailing `0x00` padding bytes at the end of the 256-byte-padded chunk span (`exact_payload_bytes = span_bytes - (w1 >> 20)`), verified against zlib `unused_data` on `281` sampled chunks (`281/281`; `raw/ttpf_summary.txt` §9) | `raw/ttpf_summary.txt` §4 |
 
 ### Observed Chunk Codec Distribution (`1,026,833` chunks, `raw/ttpf_summary.txt` §5)
 
 | `codec` | Meaning | Chunks | Compressed Span (B) | Virtual Size (B) |
 |---|---|---:|---:|---:|
-| `0x0` | `raw` (uncompressed; verified `exact == vbytes`) | 5 | 70,912 | 69,632 |
+| `0x0` | `raw` (uncompressed; verified `exact == vbytes` on `5/5`; `raw/ttpf_summary.txt` §9) | 5 | 70,912 | 69,632 |
 | `0x1` | `bcpack_bc1` (matches DXGI 71/72) | 102,725 | 11,183,041,792 | 15,341,641,728 |
 | `0x3` | `bcpack_bc3` (matches DXGI 77/78) | 35 | 7,797,504 | 10,575,872 |
 | `0x4` | `bcpack_bc4` (matches DXGI 80) | 77 | 1,540,352 | 1,613,824 |
@@ -83,19 +83,19 @@ Note: `codec = 0x2` (`bcpack_bc2`) did not appear in the 57 files (only `2` `DXG
 | `d0[0..13]` | `(d0 & 0x3FFF) + 1` | Width in texels (`4 .. 4096`) | **Confirmed** |
 | `d0[14..27]` | `((d0 >> 14) & 0x3FFF) + 1` | Height in texels (`2 .. 4096`) | **Confirmed** |
 | `d0[28..31]` | `d0 >> 28` | `0 .. 9` (`top4 + 1 = 1 .. 10`). Matches `mip_count - 1` on multi-mip textures; single-chunk textures appear with both `top4=0` and `top4=1` | **Plausible** |
-| `d1[0..2]` | `d1 & 0x7` | Values `0, 1, 2, 3` (`bit 2` always `0`). `(d1 & 3) + 1` equals `RDS5` chunk count on `304,225 / 357,115` textures, but `52,890` entries differ (e.g. `(3, 3)` `41,846`, `(1, 1)` `10,818`, and `>4 MiB` textures split up to 128 chunks) — exact streaming-tier flag semantics **not determined** | **Partially determined / not determined** |
+| `d1[0..2]` | `d1 & 0x7` | Values `0, 1, 2, 3` (`bit 2` always `0`). `(d1 & 3) + 1` equals `RDS5` chunk count on `304,225 / 357,115` textures, but `52,890` entries differ (e.g. `(3, 3)` `41,846`, `(1, 1)` `10,818`, and `>4 MiB` textures split up to 128 chunks; `raw/ttpf_summary.txt` §9) — exact streaming-tier flag semantics **not determined** | **Partially determined / not determined** |
 | `d1[3..9]` | `(d1 >> 3) & 0x7F` | Exact `DXGI_FORMAT` enum ID: **20** valid DXGI formats across `357,115 / 357,115` entries | **Confirmed** |
-| `d1[10..15]` | `(d1 >> 10) & 0x3F` | `slices_or_depth - 1` (`0 -> 1` for `356,418` entries, `5 -> 6` for all `567` cubemaps, `31 -> 32` verified on 3D/array samples matching total virtual page spans) | **Confirmed** |
+| `d1[10..15]` | `(d1 >> 10) & 0x3F` | `slices_or_depth - 1` (`0 -> 1` for `356,418` entries, `5 -> 6` for all `567` cubemaps, `31 -> 32` on `4` entries (`2` `3d`, `2` `2d_array`); all `12` entries with slices `> 6` are `3d`/`2d_array`; `raw/ttpf_summary.txt` §9) | **Confirmed** |
 | `d1[16..23]` | `(d1 >> 16) & 0xFF` | Resource dimension/type: `0x20` (`2d`, `356,402`), `0x40` (`cubemap`, `567`), `0x60` (`3d`, `3`), `0xa0` (`2d_array`, `143`) | **Confirmed** |
-| `d1[24..31]` | `d1 >> 24` | `12` distinct byte values (`0x00 .. 0x13`); testing against dimensions and DXGI showed no single-variable mapping | **Not determined** |
+| `d1[24..31]` | `d1 >> 24` | `12` distinct byte values (`0x00 .. 0x13`); testing against dimensions and DXGI showed no single-variable mapping (`raw/ttpf_summary.txt` §9) | **Not determined** |
 | `d2[0..20]` | `d2 & 0x1FFFFF` | 21-bit starting virtual 4 KiB page index (`start_vpage`). Strictly increasing across `57/57` files; `etpf[0].start_vpage == rds5[0].vpage` across `57/57` files (handles `>= 4 GiB` bit 20 wraparound) | **Confirmed** |
 | `d2[21..31]` | `d2 >> 21` | `36` distinct values; correlates with initial chunk page counts (`b21..25`, `b26..30`) on small splits, diverges on `>= 12`-page chunks | **Not determined** |
-| `d3[0..31]` | `d3` | `0` on `74.4%` of entries; `23` distinct non-zero values on multi-tier mip-split entries | **Not determined** |
+| `d3[0..31]` | `d3` | `0` on `50.0%` of entries (`178,453 / 357,115`); `23` distinct non-zero values on multi-tier mip-split entries (`raw/ttpf_summary.txt` §9) | **Not determined** |
 
 ### 4.3 `ETPF` Extra Table, 32-Byte Tail Table, and Zero Padding
 
-- **Extra table** (`[etpf_off + 16 + 16*entry_count .. etpf_off + 16 + body_size)`): Total `5,402,768` bytes (`0` bytes in `platform.ttpf`, `64` B in `ttdb_ui.ttpf`, `32` B in `shared_minigame000`, `2,448` B in `ttdb_graphics.ttpf`). In `shared_minigame000` (`4 x u64`) and `ttdb_graphics.ttpf` (`306 x u64`), values read as strictly ascending `uint64`s, whereas `ttdb_ui.ttpf` (`8 x u64`) is unsorted; exact layout and purpose are **not determined**.
-- **32-byte per-entry tail table** (`[body_end .. body_end + 32 * entry_count)`): Present in **57/57** files (`32` B in `platform.ttpf` with `1` texture, `160` B in `ttdb_ui.ttpf` with `5` textures), followed strictly by `0x00` padding up to `first_chunk_off` (**57/57**). Tested for ASCII strings (none found); likely hashed/encrypted per-texture identifiers or GPU descriptors — exact contents **not determined**.
+- **Extra table** (`[etpf_off + 16 + 16*entry_count .. etpf_off + 16 + body_size)`): Total `5,402,768` bytes (`0` bytes in `data/ttdb/ui/platform.ttpf`; `64` B = `8 x u64` in `pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf`; `32` B = `4 x u64` in `pack/shared_minigame000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf`; `2,448` B = `306 x u64` in `data/ttdb/graphics/ttdb_graphics.ttpf`). In `pack/shared_minigame000/data/ttdb/terrain/ttdb_terrain_image_based.ttpf` (`4 x u64`) and `data/ttdb/graphics/ttdb_graphics.ttpf` (`306 x u64`), values read as strictly ascending `uint64`s, whereas `pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf` (`8 x u64`) is unsorted; exact layout and purpose are **not determined** (`raw/ttpf_summary.txt` §9).
+- **32-byte per-entry tail table** (`[body_end .. body_end + 32 * entry_count)`): Present in **57/57** files (`32` B in `data/ttdb/ui/platform.ttpf` with `1` texture, `160` B in `pack/core_restofworld001/data/ttdb/ui/ttdb_ui.ttpf` with `5` textures), followed strictly by `0x00` padding up to `first_chunk_off` (**57/57**). Printable ASCII runs of length `4..17` bytes occur in all `57` tail tables; no consistent string layout was isolated. Likely hashed/encrypted per-texture identifiers or GPU descriptors — exact contents **not determined** (`raw/ttpf_summary.txt` §9).
 
 ### 4.4 DXGI Format & Dimension Census (`357,115` entries, `raw/ttpf_summary.txt` §§6–7)
 

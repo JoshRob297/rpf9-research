@@ -483,6 +483,11 @@ def inspect_file(
         rds5_header = parse_rds5_header(hdr_bytes)
 
         rds_table_len = rds5_header["rds5_entry_count"] * RDS5_ENTRY_SIZE
+        if RDS5_HEADER_SIZE + rds_table_len > file_size:
+            raise ValueError(
+                f"RDS5 table needs {RDS5_HEADER_SIZE + rds_table_len} bytes, "
+                f"file has {file_size}"
+            )
         rds_table_bytes = fp.read(rds_table_len)
         rds5_entries = parse_rds5_entries(
             hdr_bytes + rds_table_bytes,
@@ -496,6 +501,25 @@ def inspect_file(
         fp.seek(etpf_offset)
         etpf_hdr_bytes = fp.read(ETPF_HEADER_SIZE)
         etpf_header = parse_etpf_header(etpf_hdr_bytes, 0)
+        entry_bytes = etpf_header["entry_count"] * ETPF_ENTRY_SIZE
+        body_bytes = etpf_header["body_size_bytes"]
+        if entry_bytes > body_bytes:
+            raise ValueError(
+                f"ETPF entry table ({entry_bytes} bytes) exceeds body size {body_bytes}"
+            )
+        if etpf_offset + ETPF_HEADER_SIZE + body_bytes > file_size:
+            raise ValueError(
+                f"ETPF body ends at 0x{etpf_offset + ETPF_HEADER_SIZE + body_bytes:x}, "
+                f"past file size {file_size}"
+            )
+        if (
+            etpf_offset
+            + ETPF_HEADER_SIZE
+            + body_bytes
+            + etpf_header["tail_32b_table_bytes"]
+            > file_size
+        ):
+            raise ValueError("ETPF tail table exceeds file size")
         # Re-anchor offset metadata to the real file offset
         etpf_header["offset"] = etpf_offset
         etpf_header["offset_hex"] = f"0x{etpf_offset:x}"

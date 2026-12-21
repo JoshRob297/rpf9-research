@@ -438,8 +438,16 @@ def inspect_psin(data: bytes) -> dict[str, Any]:
     if "CHKS" in complete_bodies:
         sections["CHKS"] = parse_chks_body(complete_bodies["CHKS"][1], len(data))
 
+    required_sections = {
+        "lsch_chain": ("LSCH", "LENM", "LSNS"),
+        "pmap_chain": ("PMAP", "PSCH", "PSIG", "STNS"),
+    }.get(variant, ())
+    recognized_chain = bool(required_sections) and all(
+        tag in complete_bodies for tag in required_sections
+    )
     all_sections_exact = (
-        walk["stop_reason"] == "exact_end"
+        recognized_chain
+        and walk["stop_reason"] == "exact_end"
         and all(
             sec.get("layout_exact", True)
             and (sec.get("psin_tiling_exact", True) is not False)
@@ -570,6 +578,8 @@ def inspect_rbf0(data: bytes) -> dict[str, Any]:
             error = f"value_overrun@{pos}>{len(data)}"
             break
 
+    if error is None and (descs == 0 or max_depth == 0):
+        error = "no_root_element"
     valid = error is None and depth == 0 and pos == len(data)
     if error is None and not valid:
         error = f"trailing_or_unclosed(pos={pos}/{len(data)},depth={depth})"
@@ -591,8 +601,18 @@ def inspect_rbf0(data: bytes) -> dict[str, Any]:
 
 def inspect_edup(data: bytes) -> dict[str, Any]:
     """Parse an EDUP duplicate table header (8B header + count * 16B records)."""
-    if len(data) < 8 or not data.startswith(EDUP_MAGIC):
+    if not data.startswith(EDUP_MAGIC):
         raise ValueError("Not an EDUP table")
+    if len(data) < 8:
+        return {
+            "format": "EDUP",
+            "endianness": "little",
+            "count": None,
+            "expected_bytes": None,
+            "actual_bytes": len(data),
+            "valid_structure": False,
+            "error": "header_too_short",
+        }
     count = _u32_le(data, 4)
     expected = 8 + 16 * count
     return {
@@ -607,8 +627,20 @@ def inspect_edup(data: bytes) -> dict[str, Any]:
 
 def inspect_etpf(data: bytes) -> dict[str, Any]:
     """Parse an ETPF table header (16B header + count * 24B records)."""
-    if len(data) < 16 or not data.startswith(ETPF_MAGIC):
+    if not data.startswith(ETPF_MAGIC):
         raise ValueError("Not an ETPF table")
+    if len(data) < 16:
+        return {
+            "format": "ETPF",
+            "endianness": "little",
+            "flags": None,
+            "count": None,
+            "offset": None,
+            "expected_bytes": None,
+            "actual_bytes": len(data),
+            "valid_structure": False,
+            "error": "header_too_short",
+        }
     flags, count, offset = struct.unpack_from("<III", data, 4)
     expected = 16 + 24 * count
     return {
@@ -749,12 +781,14 @@ def scan_rpf9(path: Path, reassemble_64k: bool = True) -> dict[str, Any]:
                 j < len(streams)
                 and len(streams[j][2]) == 65536
                 and streams[j][0] - (streams[j - 1][0] + streams[j - 1][1]) < 64
+                and not streams[j][2].startswith((PSIN_MAGIC, RBF0_MAGIC))
             ):
                 buf.extend(streams[j][2])
                 j += 1
             if (
                 j < len(streams)
                 and streams[j][0] - (streams[j - 1][0] + streams[j - 1][1]) < 64
+                and not streams[j][2].startswith((PSIN_MAGIC, RBF0_MAGIC))
             ):
                 buf.extend(streams[j][2])
                 j += 1
@@ -1004,7 +1038,16 @@ def main(argv: list[str] | None = None) -> int:
         else:
             targets.append(p)
 
-    reports = [inspect_path(t, reassemble_64k=not args.no_reassemble) for t in targets]
+    reports: list[dict[str, Any]] = []
+    errors = 0
+    for target in targets:
+        try:
+            reports.append(inspect_path(target, reassemble_64k=not args.no_reassemble))
+        except (OSError, ValueError) as exc:
+            print(f"Error: {target}: {exc}", file=sys.stderr)
+            errors += 1
+    if errors and not reports:
+        return 1
     if args.summary:
         agg = aggregate_reports(reports)
         if args.json:
@@ -1033,7 +1076,7 @@ def main(argv: list[str] | None = None) -> int:
             if idx:
                 print()
             print(_format_text_report(rep))
-    return 0
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

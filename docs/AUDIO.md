@@ -10,14 +10,14 @@ Counts, offsets, and format histograms only — zero audio payloads, zero asset 
 
 ## 1. Where `ADAT` Lives (and Why `AWC` Is Absent)
 
-Earlier sampling of `audio.rpf` (`§7`) inflated the first 60 zlib streams in `audio.head.bin` and found no `ADAT` or `AWC` magic, because the first **19.5 MiB** (`[0x0 .. 0x129b000)`) of `audio.rpf` is a nested `RPF9` metadata region, not an audio bank region (`raw/audio_summary.txt` §3). Scanning the full retail corpus settles where audio containers actually live:
+Earlier sampling of `audio.rpf` (`§7`) inflated the first 60 zlib streams in `audio.head.bin` and found no `ADAT` or `AWC` magic, because the first **18.6 MiB** (`19,509,248` B, `[0x0 .. 0x129b000)`) of `audio.rpf` is a nested `RPF9` metadata region, not an audio bank region (`raw/audio_summary.txt` §3). Scanning the full retail corpus settles where audio containers actually live:
 
-1. **`audio.rpf` (`28,543,454,672` B / `26.58` GiB)** holds **104** valid `9FPR` headers (`1` outer + `103` nested containers) and **7,162** `ADAT` audio banks (**7,159** aligned to `4,096`-byte boundaries + **3** unaligned at 16-byte offsets `0x2354370`, `0x1129db950`, `0x28022ed20`; plus **12** false random 4-byte `ADAT` hits in compressed data).
+1. **`audio.rpf` (`28,543,454,672` B / `26.58` GiB)** holds **104** valid `9FPR` headers (`1` outer + `103` nested containers) and **7,162** `ADAT` audio banks (**7,159** aligned to `4,096`-byte boundaries + **3** unaligned at 16-byte offsets `0x2354370`, `0x1129db950`, `0x28022ed20`; plus **12** false random 4-byte `ADAT` hits in compressed data) (`raw/audio_summary.txt` §§1, 4).
    - **Prefix `[0x0 .. 0x129b000)`**: Holds the outer `9FPR` (`0x0`), the first nested `9FPR` (`0x2000`), and **838** zlib streams (**820** of exact `65,536` B; **14** carrying the `0x045a88ea` `audMetadata` signature), followed by the second nested `9FPR` (`0x1294000`) (`raw/audio_summary.txt` §3).
    - **Audio bank span `[0x129b000 .. EOF)`**: The **7,162** `ADAT` containers span **28,505,691,532** bytes (`26.55` GiB, **99.87%** of `audio.rpf`) and carry **1,606,241** stream slots and **7,652,865** chunks (`22,687,824,934` B / `21.13` GiB in `0x55` `DATA` chunks) (`raw/audio_summary.txt` §1).
-2. **`pack/shared_minigame000/shared_minigame000.rpf` (`810,581,008` B)** holds **638** 4 KiB-aligned `ADAT` containers (**4,334** stream slots, **23,048** chunks, `359,078,504` B span), two of which also appear in repo samples (`shared_minigame000.head.bin` at `0x95000` and `shared_minigame000.q1.bin` at `0x1b60fc`) (`raw/audio_summary.txt` §§1–2).
+2. **`pack/shared_minigame000/shared_minigame000.rpf` (`810,581,008` B)** holds **638** 4 KiB-aligned `ADAT` containers (**4,334** stream slots, **23,048** chunks, `359,078,504` B span), two of which also appear in repo samples (`shared_minigame000.head.bin` at `0x95000` and `shared_minigame000.q1.bin` at `0x1b60fc`) (`raw/audio_summary.txt` §§1–2, 4).
 3. **`pack/story000_restofworld/story000_restofworld.rpf` (`198,354,992` B)** holds **15** 4 KiB-aligned `ADAT` containers (**76** stream slots, **115** chunks, `8,908,216` B span) (`raw/audio_summary.txt` §1).
-4. **Negative scans**: Ten other root `.rpf` archives (`common`, `data`, `script`, `shaders`, `textures`, `appdata0`, `packs`, `anim`, `navmeshes`, `movies`) returned **0** 4 KiB-aligned `ADAT` containers and **0** 4 KiB-aligned `AWC` headers (`raw/audio_summary.txt` §3). Note: `levels.rpf` (`76.1` GiB) and the remaining `pack/*` `.rpf` archives were not exhaustively scanned in `raw/audio_summary.txt`.
+4. **Negative scans**: Ten other root `.rpf` archives (`common`, `data`, `script`, `shaders`, `textures`, `appdata0`, `packs`, `anim`, `navmeshes`, `movies`) returned **0** 4 KiB-aligned `ADAT` containers and **0** 4 KiB-aligned `AWC` headers (`raw/audio_summary.txt` §3). Note: `levels.rpf` (`76,155,065,056` B = `70.9` GiB) and the remaining `pack/*` `.rpf` archives were not exhaustively scanned in `raw/audio_summary.txt` (`raw/audio_summary.txt` §4).
 
 No standalone `AWC` header magic was observed anywhere in the scanned archives (`ADAT` is the RAGE 9 container format carrying the RAGE audio chunk layout).
 
@@ -44,8 +44,8 @@ Only four flag combinations occur across all **7,815** containers (`audio.rpf`: 
 
 | Flag Bit | Name / Role | Observed Behavior & Certainty |
 |---|---|---|
-| `0x01` | `VARIABLE_CHUNKS` (`0x21`, `0x25`, `0x61`) | **Confirmed**: Inserts `u16[stream_count]` chunk-start index table, `u32` `bank_tag` (`0x04xxxxxx` across all `5,088` `flags & 0x01` banks in `audio.rpf`), and `u32[stream_count]` auxiliary values before the packed `u32[stream_count]` stream ID table. When clear (`0x02`), all three are omitted and only `u32[stream_count]` stream IDs are present. |
-| `0x02` | `FLAT_STREAM_IDS` (`0x02`) | **Confirmed**: Minimal header (`16 + 4 * stream_count + 8 * chunk_count`). Each stream's chunk slice is decoded directly from the top 3 bits (`entry >> 29`) of its `u32` stream ID (`2,071 / 2,071` match exact `chunk_count` in `audio.rpf`). |
+| `0x01` | `VARIABLE_CHUNKS` (`0x21`, `0x25`, `0x61`) | **Confirmed**: Inserts `u16[stream_count]` chunk-start index table, `u32` `bank_tag` (`0x04xxxxxx` across all `5,091` `flags & 0x01` banks in `audio.rpf`; `raw/audio_summary.txt` §4), and `u32[stream_count]` auxiliary values before the packed `u32[stream_count]` stream ID table. When clear (`0x02`), all three are omitted and only `u32[stream_count]` stream IDs are present. |
+| `0x02` | `FLAT_STREAM_IDS` (`0x02`) | **Confirmed**: Minimal header (`16 + 4 * stream_count + 8 * chunk_count`). Each stream's chunk slice is decoded directly from the top 3 bits (`entry >> 29`) of its `u32` stream ID (`2,071 / 2,071` match exact `chunk_count` in `audio.rpf`; `raw/audio_summary.txt` §4). |
 | `0x04` | `STREAMING_BANK` (`0x25`) | **Confirmed**: Multi-channel streaming bank carrying a `0x48` `STREAMFORMAT` chunk (`3,008 / 3,008` in `audio.rpf`, `7 / 7` in `shared_minigame000.rpf`, `13 / 13` in `story000_restofworld.rpf`). Stream `0` owns the chunks while streams `1..N` act as channel slots. |
 | `0x20` | `PACKED_0x20` (`0x21`, `0x25`, `0x61`) | **Not determined**: Always set together with bit `0x01` and clear when `0x02` is set; no independent structural effect isolated across the `7,815` containers. |
 | `0x40` | `SPLIT_REGION` (`0x61`) | **Confirmed**: Inserts a `u32` `region2_meta_offset` at `+0x10` (immediately before `u16[stream_count]`), pointing to the start of a second metadata cluster inside the bank (`meta=True` in `810 / 810` `0x61` containers; `777 / 810` also have a `0x55` `DATA` chunk ending at that exact offset) (`raw/audio_summary.txt` §1). |
@@ -83,7 +83,7 @@ Eleven chunk tags appear across the **7,652,865** chunks in `audio.rpf`, **23,04
 | `0x48` | `STREAMFORMAT` | 3,008 | **Confirmed**: Streaming bank header (`12` B) + `channel_count * 16` B channel descriptors (`§4.2`). |
 | `0x5a` | `TAG_0x5A` | 1,185 | **Not determined**: Variable-size structured records observed in speech/XMA2 banks; schema not isolated. |
 | `0xd9` | `TAG_0xD9` | 804 | **Not determined**: Variable-size indexed table observed alongside `0x5a`; schema not isolated. |
-| `0x68` | `MIDI` | 2 | **Confirmed**: Standard MIDI File (`b"MThd"` / `b"MTrk"` magic verified on `@0x27dcd2000 + 0x33c6a0`, `453` B). |
+| `0x68` | `MIDI` | 2 | **Confirmed**: Standard MIDI File (`b"MThd"` / `b"MTrk"` magic verified on `@0x27dcd2000 + 0x33c6a0`, `453` B; `raw/audio_summary.txt` §4). |
 
 ---
 
@@ -99,11 +99,11 @@ Eleven chunk tags appear across the **7,652,865** chunks in `audio.rpf`, **23,04
 | `0x0a` | `i16` | `headroom` | **Plausible**: Signed peak headroom / gain scaling in centibels/millibels. |
 | `0x0c` | `u32` | `samples_per_channel` | **Confirmed** for Opus/PCM_S16LE/XMA2 (exact unpadded single-channel sample count); in `pcm_f32le` (`0x02`) holds a smaller active sample count than `+0x00`. |
 | `0x10` | `u16` | `unk_0x10` | **Not determined**: Observed `0` on sampled streams. |
-| `0x12` | `u16` | `preskip_or_unk_0x12` | **Confirmed XMA2 correlation / Not determined general**: `0` on Opus/PCM; equals `ceil(samples_per_channel / 128)` (`128`-sample subframe count) on `4 / 4` checked XMA2 streams. |
+| `0x12` | `u16` | `preskip_or_unk_0x12` | **Confirmed XMA2 correlation / Not determined general**: `0` on Opus/PCM; equals `ceil(samples_per_channel / 128)` (`128`-sample subframe count) on `1,818 / 1,818` XMA2 streams in `audio.rpf` (`raw/audio_summary.txt` §4). |
 | `0x14` | `u16` | `loop_unk_0x14` | **Not determined**: Observed `0` on sampled streams. |
 | `0x16` | `i16` | `loop_flag_0x16` | **Plausible**: `-1` (`0xFFFF`) on unlooped streams, `0` on looped streams (also `0` on sampled `pcm_s16le` / `xma2`). |
 | `0x18` | `u16` | `end_sample_lo16` | **Confirmed**: `(samples_per_channel - 1) & 0xFFFF` (or `0xFFFF` on some looped-flag variants). |
-| `0x1a` | `u16` | `unk_0x1a` | **Not determined**: `0xCB58` (`52,056`) appears on `119,539` entries across codecs; varies per stream on others (tested across codecs/rates, no single mapping isolated). |
+| `0x1a` | `u16` | `unk_0x1a` | **Not determined**: `0xCB58` (`52,056`) appears on `119,539` entries across codecs; varies per stream on others (tested across codecs/rates, no single mapping isolated; `raw/audio_summary.txt` §4). |
 | `0x1c` | `u8` | `codec_id` | **Confirmed**: `0` = `pcm_s16le`, `2` = `pcm_f32le`, `5` = `xma2`, `11` = `opus`. |
 | `0x1d` | `u8` | `channels` | **Confirmed**: Channel count (`1` = mono, `2` = stereo). |
 | `0x1e` | `u16` | `reserved_0x1e` | **Confirmed zero**: `0x0000` across `1,600,115 / 1,600,115` chunks in `audio.rpf`. |
@@ -166,4 +166,4 @@ Preserved from the initial investigation before full-file `ADAT` scanning:
 
 - `audio.rpf` contains **838** zlib streams in its `[0x5000 .. 0x1294000)` prefix region (within the nested `RPF9` at `0x2000`).
 - Inflating the first 60 streams from `audio.head.bin` yielded `0xffffffff` (`6`), `0x00000000` (`5`), `0x0000803f` (`2`, float `1.0`), clip-identifier ASCII (`1`), and float/PCM patterns (`46`), with **0** `ADAT` or `AWC` magics at stream offset zero.
-- Full-archive scanning (`§1`) shows why: `audio.head.bin` (`[0x0 .. 0x400000)`) ends inside the `audMetadata` prefix region, **8.6 MiB** before the first `ADAT` audio bank appears at `0x129b000`.
+- Full-archive scanning (`§1`) shows why: `audio.head.bin` (`[0x0 .. 0x400000)`) ends inside the `audMetadata` prefix region, **14.6 MiB** (`15,314,944` B) before the first `ADAT` audio bank appears at `0x129b000`.
