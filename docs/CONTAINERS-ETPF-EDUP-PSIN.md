@@ -19,7 +19,7 @@ Certainty labels used below:
 
 | structure | home | how it is reached | certainty |
 |---|---|---|---|
-| `ETPF` | `.ttpf` files under `data/ttdb/**` and `pack/<pack>/data/ttdb/**` | the title executable's `insert_package(path)` opens a path, reads 16 bytes and requires the magic | verified (code) for the reader; the on-disk prefix of a `.ttpf` measured so far is `RDS5`, so the ETPF table is *not* the file prefix — whether it sits inside the encrypted body is **undetermined** |
+| `ETPF` | `.ttpf` files under `data/ttdb/**` and `pack/<pack>/data/ttdb/**` | the title executable's `insert_package(path)` opens a path, reads 16 bytes and requires the magic | verified (code) for the reader; byte measurement of all 57 retail `.ttpf` files shows a readable `ETPF` texture directory at `u10 * 256` after the `RDS5` header and chunk table (`docs/TEXTURES.md` §4; `raw/ttpf_summary.txt` §2) |
 | `EDUP` | RPF9 payload entries, unencrypted | found by signature inside the inflated/plain region of an archive | verified (bytes) |
 | `PSIN` | RPF9 payload entries (zlib streams) and compiled meta under `platform:/data/deeplinks/…zmt` | inflate the stream, the body starts with the chunk magic | verified (bytes), chain already measured in `docs/PSIN.md` |
 
@@ -56,8 +56,14 @@ That is **undetermined**; nothing in the loader distinguishes the three.
 so it is more likely a file-level field (where the table begins inside the opened file) than an
 in-record displacement. **plausible**, not isolated.
 
-There is no `ETPF` fixture under `raw/` yet. The layout above is **verified (code)**; a byte-level
-confirmation is the first open task of this document (§8).
+There is no `ETPF` fixture for this package key/value layout under `raw/` yet; the layout above is
+**verified (code)**. The `.ttpf` byte measurement in `docs/TEXTURES.md` §4
+(`raw/ttpf_summary.txt` §§1–2, 4, 9) found a different on-disk `ETPF` table at `u10 * 256`: header
+`{magic, 0x27a, entry_count, body_size}` followed by `entry_count` 16-byte texture descriptors, an
+optional extra table and a 32-byte-per-entry tail table (57/57 files). `tools/pso_inspect.py`
+accepts both layouts: version/flags `0x27a` is parsed as the texture directory (`16 + body_size`),
+otherwise as the legacy package table (`16 + 24*count`). Whether the loader's `insert_package` path
+consumes the same texture directory or a distinct package table is **undetermined**.
 
 ## 3. `EDUP` — duplicate table
 
@@ -153,18 +159,18 @@ round function is used. The samples do not settle it, and it is the first thing 
 - The RPF9 table geometry — 9- or 10-byte entry stride, 16-byte alignment of `[w08..w04)` — is
   unrelated to the layouts above. The only shared trait is that all three formats use 16-byte
   records, which makes cross-reading tempting and wrong.
-- `ETPF` is reached from the runtime, by path, not from the archive reader. If it lives inside a
-  `.ttpf`, it inherits that file's protection: `.ttpf` bodies measured so far begin with `RDS5` and
-  are high-entropy (`docs/TEXTURES.md`, `docs/INDEX.md`), so a reader without the key never reaches
-  the `ETPF` header.
-- What a port gets today: `EDUP` and `PSIN` are parseable from an RPF9 payload without any key;
-  `ETPF` is parseable only if it is found outside a protected body.
+- `ETPF` is reached from the runtime, by path, not from the archive reader. In all 57 retail
+  `.ttpf` files measured, the `RDS5` header and chunk table are plaintext and the `ETPF` texture
+  directory is readable at `u10 * 256` without a key (`docs/TEXTURES.md` §4; `raw/ttpf_summary.txt`
+  §2); the texture chunk payloads themselves remain compressed/BCPack.
+- What a port gets today: `EDUP`, `PSIN` and the `.ttpf` `RDS5`/`ETPF` metadata are parseable
+  without a key.
 
 ## 7. Hypotheses
 
 | ID | hypothesis | prediction | test | result |
 |---|---|---|---|---|
-| H1 | `ETPF` is `16 + 24*count` bytes | one file whose length matches for some `count`, magic at `0x00` | loader read; no on-disk fixture yet | **verified (code)**, unmeasured on bytes |
+| H1 | `ETPF` is `16 + 24*count` bytes (legacy package table) | one file whose length matches for some `count`, magic at `0x00` | loader read; no fixture for the legacy layout | **verified (code)**; the `.ttpf` texture-directory variant is measured as `16 + body_size` in 57/57 files (`docs/TEXTURES.md` §4) |
 | H2 | `EDUP` is `8 + 16*count` | a 32-byte occurrence means `count = 1` | three signature hits, one of 32 bytes | **confirmed** on the header and size |
 | H3 | `EDUP` values are ids, not offsets | values stay below `count` in a large table | no large table sampled | **undetermined** |
 | H4 | the trailing `count * 8` array in `ETPF` is one `u64` per key | length is exactly `count*8` with no padding | loader loop reads it that way | **verified (code)** |
@@ -173,10 +179,11 @@ round function is used. The samples do not settle it, and it is the first thing 
 
 ## 8. Limits and next steps
 
-- No `ETPF` bytes, no `EDUP` larger than one entry. Every claim about those two is structural, not
-  statistical; the counts that make `docs/PSIN.md` strong do not exist here yet.
-- The cheapest confirmation: locate an `ETPF` header in a readable region, check the length against
-  `16 + 24*count`, and see whether the trailing `u64` array is a sorted list of the keys (an index)
+- The legacy `ETPF` package key/value layout has no byte fixture, and no `EDUP` larger than one
+  entry is sampled. Claims about those two layouts remain structural, not statistical.
+- The `.ttpf` `ETPF` texture directory is measured on 57/57 files (`docs/TEXTURES.md` §4); the
+  cheapest next check for the legacy layout is to locate its header in a readable region, check the
+  length against `16 + 24*count`, and see whether the trailing `u64` array is a sorted list of keys
   or unrelated.
 - For `EDUP`, the discriminator is the value domain vs. entry count on the largest table available.
 - `tools/rpf9.py` can grow an `edup` section (header + `count` + value range) without touching the

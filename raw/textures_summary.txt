@@ -1,0 +1,21 @@
+# Textures.rpf BCPack Stream Population Measurement (read-only)
+# Command: python3 tools/crosscheck_summaries.py textures <game_dir>
+textures_rpf_bytes                    : 192585024
+rsc50_records                         : 1365
+raw_streams                           : 1384
+rsc50_avg_compressed_KiB              : 0.1
+raw_avg_compressed_KiB                : 132.7
+inflated_ok                           : 1384/1384
+inflated_bytes                        : 487128816 (464.6 MiB)
+size_mod16_zero                       : 1384/1384
+blocks_per_stream:
+  <=512       : 4
+  513-2048    : 1317
+  2049-8192   : 22
+  8193-32768  : 7
+  32769-131072: 6
+  >131072     : 28
+median_blocks                         : 2048
+exact_2048_blocks                     : 1313
+exact_4096_blocks                     : 16
+first_40_container_headers            : 0 (DDS/RSC5/RSC7)

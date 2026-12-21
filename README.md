@@ -146,9 +146,10 @@ file by name the way the original engine did. The index plus this resolver is th
 | `docs/NAMES.md` | where names come from, and the confidence taxonomy |
 | `docs/PSIN.md` | the PSIN chunk chain, measured on retail streams |
 | `docs/NESTED.md` | nested containers and how they are found |
-| `docs/TEXTURES.md` | the `.ttpf` / BCPack payload shape |
+| `docs/TEXTURES.md` | the `.ttpf` container: `RDS5` chunk table, `ETPF` texture descriptors, DXGI census (57/57 files) |
 | `docs/CONTAINERS-ETPF-EDUP-PSIN.md` | the `ETPF`, `EDUP` and `PSIN` index tables a loader reads, and the string hash they key by |
-| `docs/AUDIO.md` | audio streams at offset zero, and why there is no container magic |
+| `docs/AUDIO.md` | `ADAT` audio banks: header flags, stream/chunk tables, Opus/XMA2/PCM framing (7,815 banks) |
+| `docs/PSO-META.md` | full-package census of `PSIN` (two families) and `RBF0` node streams |
 | `docs/COMPARATIVA.md` | our measurements next to three public RPF9 implementations |
 | `docs/RESOLVER.md` | path to bytes, and the limits of doing it from an index |
 | `docs/DEVICES.md` | the runtime table of virtual devices, the `name:` / `*crc:` alias pair, and what stays undetermined |

@@ -19,7 +19,7 @@ Etiquetas de certeza usadas abajo:
 
 | estructura | hogar | cómo se llega | certeza |
 |---|---|---|---|
-| `ETPF` | archivos `.ttpf` bajo `data/ttdb/**` y `pack/<pack>/data/ttdb/**` | `insert_package(path)` en el ejecutable del título abre una ruta, lee 16 bytes y exige la magia | verificado (código) para el lector; el prefijo en disco de un `.ttpf` medido hasta ahora es `RDS5`, así que la tabla ETPF *no* es el prefijo del archivo — si vive dentro del cuerpo cifrado está **indeterminado** |
+| `ETPF` | archivos `.ttpf` bajo `data/ttdb/**` y `pack/<pack>/data/ttdb/**` | `insert_package(path)` en el ejecutable del título abre una ruta, lee 16 bytes y exige la magia | verificado (código) para el lector; la medición byte a byte de los 57 archivos `.ttpf` retail muestra un directorio de texturas `ETPF` legible en `u10 * 256` después de la cabecera `RDS5` y su tabla de chunks (`docs/TEXTURES.md` §4; `raw/ttpf_summary.txt` §2) |
 | `EDUP` | entradas de payload de RPF9, sin cifrar | se encuentra por firma dentro de la región plana/inflada de un archivo | verificado (bytes) |
 | `PSIN` | entradas de payload de RPF9 (streams zlib) y meta compilado bajo `platform:/data/deeplinks/…zmt` | inflar el stream; el cuerpo empieza con la magia del chunk | verificado (bytes), cadena ya medida en `docs/PSIN.md` |
 
@@ -57,8 +57,15 @@ naturalmente como un `u64` por clave: un índice, una continuación del hash o u
 así que es más probable un campo de nivel de archivo (dónde empieza la tabla dentro del archivo
 abierto) que un desplazamiento por registro. **plausible**, no aislado.
 
-Todavía no hay fixture `ETPF` en `raw/`. La disposición de arriba está **verificada (código)**; la
-confirmación byte a byte es la primera tarea abierta de este documento (§8).
+Todavía no hay fixture `ETPF` en `raw/` para esta disposición de paquete clave/valor; la disposición
+de arriba está **verificada (código)**. La medición byte a byte de `.ttpf` en `docs/TEXTURES.md` §4
+(`raw/ttpf_summary.txt` §§1–2, 4, 9) encontró una tabla `ETPF` en disco distinta en `u10 * 256`:
+cabecera `{magic, 0x27a, entry_count, body_size}` seguida de `entry_count` descriptores de textura de
+16 bytes, una tabla extra opcional y una tabla de cola de 32 bytes por entrada (57/57 archivos).
+`tools/pso_inspect.py` acepta ambas disposiciones: versión/flags `0x27a` se parsea como directorio
+de texturas (`16 + body_size`), en caso contrario como la tabla de paquete heredada (`16 + 24*count`).
+Si la ruta `insert_package` del loader consume el mismo directorio de texturas o una tabla de paquete
+distinta está **indeterminado**.
 
 ## 3. `EDUP` — tabla de duplicados
 
@@ -159,18 +166,18 @@ comprobar cuando exista un fixture `EDUP`.
 - La geometría de tabla de RPF9 —paso de entrada de 9 o 10 bytes, alineación a 16 de `[w08..w04)`—
   no tiene relación con las disposiciones de arriba. El único rasgo compartido es que los tres
   formatos usan registros de 16 bytes, lo que hace tentador y erróneo leerlos cruzados.
-- `ETPF` se alcanza desde el runtime, por ruta, no desde el lector de archivos. Si vive dentro de un
-  `.ttpf`, hereda la protección de ese archivo: los cuerpos `.ttpf` medidos hasta ahora empiezan por
-  `RDS5` y son de alta entropía (`docs/TEXTURES.md`, `docs/INDEX.md`), así que un lector sin la clave
-  nunca llega a la cabecera `ETPF`.
-- Lo que un port obtiene hoy: `EDUP` y `PSIN` son parseables desde un payload de RPF9 sin ninguna
-  clave; `ETPF` solo si se encuentra fuera de un cuerpo protegido.
+- `ETPF` se alcanza desde el runtime, por ruta, no desde el lector de archivos. En los 57 archivos
+  `.ttpf` retail medidos, la cabecera `RDS5` y su tabla de chunks están en claro y el directorio de
+  texturas `ETPF` se puede leer en `u10 * 256` sin clave (`docs/TEXTURES.md` §4;
+  `raw/ttpf_summary.txt` §2); los payloads de chunks de textura siguen comprimidos/BCPack.
+- Lo que un port obtiene hoy: `EDUP`, `PSIN` y los metadatos `RDS5`/`ETPF` de `.ttpf` son parseables
+  sin clave.
 
 ## 7. Hipótesis
 
 | ID | hipótesis | predicción | prueba | resultado |
 |---|---|---|---|---|
-| H1 | `ETPF` mide `16 + 24*count` | un archivo cuya longitud encaja para algún `count`, con magia en `0x00` | lectura del loader; sin fixture en disco | **verificado (código)**, sin medir en bytes |
+| H1 | `ETPF` mide `16 + 24*count` (tabla de paquete heredada) | un archivo cuya longitud encaja para algún `count`, con magia en `0x00` | lectura del loader; sin fixture para la disposición heredada | **verificado (código)**; la variante de directorio de texturas `.ttpf` se midió como `16 + body_size` en 57/57 archivos (`docs/TEXTURES.md` §4) |
 | H2 | `EDUP` mide `8 + 16*count` | una ocurrencia de 32 bytes implica `count = 1` | tres hits de firma, uno de 32 bytes | **confirmada** en cabecera y tamaño |
 | H3 | los valores de `EDUP` son ids, no offsets | los valores se quedan por debajo de `count` en una tabla grande | no se muestreó ninguna tabla grande | **indeterminada** |
 | H4 | el array final de `count * 8` en `ETPF` es un `u64` por clave | mide exactamente `count*8`, sin relleno | el bucle del loader lo lee así | **verificado (código)** |
@@ -179,11 +186,13 @@ comprobar cuando exista un fixture `EDUP`.
 
 ## 8. Límites y siguientes pasos
 
-- Ni bytes de `ETPF` ni un `EDUP` de más de una entrada. Toda afirmación sobre esos dos es
-  estructural, no estadística; las cuentas que hacen fuerte a `docs/PSIN.md` no existen aquí todavía.
-- La confirmación más barata: localizar una cabecera `ETPF` en una región legible, comprobar la
-  longitud contra `16 + 24*count`, y ver si el array final de `u64` es una lista ordenada de las claves
-  (un índice) o algo ajeno.
+- La disposición heredada de paquete clave/valor `ETPF` no tiene fixture en bytes, y no se muestreó
+  ningún `EDUP` de más de una entrada. Las afirmaciones sobre esas dos disposiciones siguen siendo
+  estructurales, no estadísticas.
+- El directorio de texturas `ETPF` de `.ttpf` está medido en 57/57 archivos (`docs/TEXTURES.md` §4);
+  la comprobación más barata para la disposición heredada es localizar su cabecera en una región
+  legible, comprobar la longitud contra `16 + 24*count`, y ver si el array final de `u64` es una lista
+  ordenada de claves o algo ajeno.
 - Para `EDUP`, el discriminante es el dominio de valores frente al número de entradas en la tabla más
   grande disponible.
 - `tools/rpf9.py` puede ganar una sección `edup` (cabecera + `count` + rango de valores) sin tocar el

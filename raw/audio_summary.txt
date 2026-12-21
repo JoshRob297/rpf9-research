@@ -1,0 +1,196 @@
+# RAGE 9 Audio Container Measurement Summary (read-only aggregate statistics)
+# Generated with: python3 tools/audio_inspect.py --scan --validate
+
+## 1. Retail RPF9 archives containing ADAT containers
+File: <game_dir>/audio.rpf (28543454672 bytes)
+  RPF9 headers      : 104
+  ADAT containers   : 7162 (4KB-aligned=7159, unaligned=3)
+  False ADAT hits   : 12
+  Parse errors      : 0
+  Validation fails  : 0
+  Total streams     : 1606241
+  Total chunks      : 7652865
+  ADAT span bytes   : 28505691532
+  DATA (0x55) bytes : 22687824934 (non-2048B aligned=19)
+  Truncated meta    : 0
+  Header variants   : {'v1_flags_0x02_b7_0xff': 2071, 'v1_flags_0x21_b7_0xff': 1273, 'v1_flags_0x25_b7_0xff': 3008, 'v1_flags_0x61_b7_0xff': 810}
+  Split-region (0x40): {'meta=True,end55=False': 33, 'meta=True,end55=True': 777}
+  Chunk tags        : {'DATA': 1603123, 'ENVELOPE_F32': 418552, 'FORMAT': 1600115, 'MARKERS': 420168, 'MIDI': 2, 'PEAK': 1588850, 'RSC8_META': 414181, 'SEEKTABLE': 1602877, 'STREAMFORMAT': 3008, 'TAG_0x5A': 1185, 'TAG_0xD9': 804}
+  FORMAT (0x76)     : total=1600115 codecs={'opus': 1598051, 'pcm_f32le': 227, 'pcm_s16le': 19, 'xma2': 1818} rates={'11025': 2, '12000': 30, '22050': 8, '28000': 20, '32000': 1068339, '32007': 3, '32016': 1, '32035': 1, '32040': 1, '36000': 4, '44100': 1, '48000': 531705} ch={'1': 1582204, '2': 17911}
+  STREAMFORMAT(0x48): banks=3008 ch_total=3116 codecs={'opus': 3116} rates={'48000': 3116} blk_sz={'110592': 1, '122880': 15, '473088': 1, '524288': 2979, '1806336': 12} ch_per_bank={'1': 2958, '2': 24, '3': 8, '4': 13, '5': 2, '8': 3}
+
+File: <game_dir>/pack/shared_minigame000/shared_minigame000.rpf (810581008 bytes)
+  RPF9 headers      : 32
+  ADAT containers   : 638 (4KB-aligned=638, unaligned=0)
+  False ADAT hits   : 0
+  Parse errors      : 0
+  Validation fails  : 0
+  Total streams     : 4334
+  Total chunks      : 23048
+  ADAT span bytes   : 359078504
+  DATA (0x55) bytes : 323717120 (non-2048B aligned=0)
+  Truncated meta    : 0
+  Header variants   : {'v1_flags_0x02_b7_0xff': 591, 'v1_flags_0x21_b7_0xff': 40, 'v1_flags_0x25_b7_0xff': 7}
+  Split-region (0x40): {}
+  Chunk tags        : {'DATA': 4322, 'ENVELOPE_F32': 1957, 'FORMAT': 4315, 'MARKERS': 1959, 'PEAK': 4209, 'RSC8_META': 1957, 'SEEKTABLE': 4322, 'STREAMFORMAT': 7}
+  FORMAT (0x76)     : total=4315 codecs={'opus': 4315} rates={'48000': 4315} ch={'1': 2145, '2': 2170}
+  STREAMFORMAT(0x48): banks=7 ch_total=12 codecs={'opus': 12} rates={'48000': 12} blk_sz={'524288': 6, '1806336': 1} ch_per_bank={'1': 4, '2': 1, '3': 2}
+
+File: <game_dir>/pack/story000_restofworld/story000_restofworld.rpf (198354992 bytes)
+  RPF9 headers      : 19
+  ADAT containers   : 15 (4KB-aligned=15, unaligned=0)
+  False ADAT hits   : 0
+  Parse errors      : 0
+  Validation fails  : 0
+  Total streams     : 76
+  Total chunks      : 115
+  ADAT span bytes   : 8908216
+  DATA (0x55) bytes : 8828928 (non-2048B aligned=0)
+  Truncated meta    : 0
+  Header variants   : {'v1_flags_0x02_b7_0xff': 2, 'v1_flags_0x25_b7_0xff': 13}
+  Split-region (0x40): {}
+  Chunk tags        : {'DATA': 22, 'ENVELOPE_F32': 9, 'FORMAT': 9, 'MARKERS': 22, 'PEAK': 9, 'RSC8_META': 9, 'SEEKTABLE': 22, 'STREAMFORMAT': 13}
+  FORMAT (0x76)     : total=9 codecs={'opus': 9} rates={'48000': 9} ch={'1': 9}
+  STREAMFORMAT(0x48): banks=13 ch_total=54 codecs={'opus': 54} rates={'48000': 54} blk_sz={'524288': 13} ch_per_bank={'4': 12, '6': 1}
+
+## 2. Repository audio-bearing sample windows (--check-data and --validate enabled)
+# Command: python3 tools/audio_inspect.py --scan --validate --check-data samples/audio.head.bin samples/audio.tail.bin samples/shared_minigame000.head.bin samples/shared_minigame000.q1.bin
+File: samples/audio.head.bin (4194304 bytes)
+  RPF9 headers      : 2
+  ADAT containers   : 0 (4KB-aligned=0, unaligned=0)
+  False ADAT hits   : 0
+  Parse errors      : 0
+  Validation fails  : 0
+  Total streams     : 0
+  Total chunks      : 0
+  ADAT span bytes   : 0
+  DATA (0x55) bytes : 0 (non-2048B aligned=0)
+  Truncated meta    : 0
+  Header variants   : {}
+  Split-region (0x40): {}
+  Chunk tags        : {}
+  FORMAT (0x76)     : total=0 codecs={} rates={} ch={}
+  STREAMFORMAT(0x48): banks=0 ch_total=0 codecs={} rates={} blk_sz={} ch_per_bank={}
+  Opus DATA sample  : {'packets_parsed': 0, 'framing_errors': 0}
+
+File: samples/audio.tail.bin (4194304 bytes)
+  RPF9 headers      : 0
+  ADAT containers   : 14 (4KB-aligned=0, unaligned=14)
+  False ADAT hits   : 0
+  Parse errors      : 0
+  Validation fails  : 0
+  Total streams     : 717
+  Total chunks      : 2566
+  ADAT span bytes   : 4050640
+  DATA (0x55) bytes : 3977216 (non-2048B aligned=0)
+  Truncated meta    : 0
+  Header variants   : {'v1_flags_0x21_b7_0xff': 14}
+  Split-region (0x40): {}
+  Chunk tags        : {'DATA': 717, 'FORMAT': 717, 'PEAK': 415, 'SEEKTABLE': 717}
+  FORMAT (0x76)     : total=717 codecs={'opus': 717} rates={'48000': 717} ch={'1': 717}
+  STREAMFORMAT(0x48): banks=0 ch_total=0 codecs={} rates={} blk_sz={} ch_per_bank={}
+  Opus DATA sample  : {'packets_parsed': 30558, 'framing_errors': 0}
+
+File: samples/shared_minigame000.head.bin (4194304 bytes)
+  RPF9 headers      : 4
+  ADAT containers   : 1 (4KB-aligned=1, unaligned=0)
+  False ADAT hits   : 0
+  Parse errors      : 0
+  Validation fails  : 1
+  Total streams     : 143
+  Total chunks      : 572
+  ADAT span bytes   : 13556272
+  DATA (0x55) bytes : 13481984 (non-2048B aligned=0)
+  Truncated meta    : 0
+  Header variants   : {'v1_flags_0x21_b7_0xff': 1}
+  Split-region (0x40): {}
+  Chunk tags        : {'DATA': 143, 'FORMAT': 143, 'PEAK': 143, 'SEEKTABLE': 143}
+  FORMAT (0x76)     : total=143 codecs={'opus': 143} rates={'48000': 143} ch={'2': 143}
+  STREAMFORMAT(0x48): banks=0 ch_total=0 codecs={} rates={} blk_sz={} ch_per_bank={}
+  Opus DATA sample  : {'packets_parsed': 14636, 'framing_errors': 0}
+
+File: samples/shared_minigame000.q1.bin (2097152 bytes)
+  RPF9 headers      : 0
+  ADAT containers   : 1 (4KB-aligned=0, unaligned=1)
+  False ADAT hits   : 0
+  Parse errors      : 0
+  Validation fails  : 1
+  Total streams     : 47
+  Total chunks      : 188
+  ADAT span bytes   : 3571264
+  DATA (0x55) bytes : 3551232 (non-2048B aligned=0)
+  Truncated meta    : 0
+  Header variants   : {'v1_flags_0x21_b7_0xff': 1}
+  Split-region (0x40): {}
+  Chunk tags        : {'DATA': 47, 'FORMAT': 47, 'PEAK': 47, 'SEEKTABLE': 47}
+  FORMAT (0x76)     : total=47 codecs={'opus': 47} rates={'48000': 47} ch={'2': 47}
+  STREAMFORMAT(0x48): banks=0 ch_total=0 codecs={} rates={} blk_sz={} ch_per_bank={}
+  Opus DATA sample  : {'packets_parsed': 1532, 'framing_errors': 0}
+
+## 3. Prefix audMetadata region, codec framing spot-checks, and negative RPF scans
+audio.rpf prefix [0x0..0x129b000): zlib_streams=838 exact_65536B=820 audMetadata_0x045a88ea_prefix=14
+spot_check @0x27871e000: pcm_s16le_exact_size_match=1/1
+spot_check @0x697c43000: pcm_f32le_exact_size_match=6/6
+spot_check @0x69dbc6000: xma2_total_samples_and_seektable_match=11/11
+negative_4kb_scan common.rpf (6642192 bytes): adat_4kb=0 awc_4kb=0
+negative_4kb_scan data.rpf (481544304 bytes): adat_4kb=0 awc_4kb=0
+negative_4kb_scan script.rpf (4358960 bytes): adat_4kb=0 awc_4kb=0
+negative_4kb_scan shaders.rpf (411695600 bytes): adat_4kb=0 awc_4kb=0
+negative_4kb_scan textures.rpf (192585024 bytes): adat_4kb=0 awc_4kb=0
+negative_4kb_scan appdata0.rpf (8880 bytes): adat_4kb=0 awc_4kb=0
+negative_4kb_scan packs.rpf (4798213264 bytes): adat_4kb=0 awc_4kb=0
+negative_4kb_scan anim.rpf (4407626384 bytes): adat_4kb=0 awc_4kb=0
+negative_4kb_scan navmeshes.rpf (6707512496 bytes): adat_4kb=0 awc_4kb=0
+negative_4kb_scan movies.rpf (8832481776 bytes): adat_4kb=0 awc_4kb=0
+
+## 4. Additional Header, Descriptor and Offset Cross-Checks
+# Command: python3 tools/crosscheck_summaries.py audio <game_dir>
+audio_rpf_bytes                       : 28543454672
+adat_plausible_total                  : 7162 (aligned=7159, unaligned=3, false_4b_hits=12)
+unaligned_adat_offsets                : 0x2354370, 0x1129db950, 0x28022ed20
+rpf9_headers_total                    : 104 (outer=1, nested=103)
+rpf9_first_nested_offset              : 0x2000
+rpf9_nested_second_offset             : 0x1294000
+sample_window_adat_offsets            : shared_minigame000.head.bin=0x95000, shared_minigame000.q1.bin=0x1b60fc
+flags01_banks                         : 5091
+bank_tag_0x04xxxxxx                   : 5091/5091
+flat_banks_top3_sum_eq_chunk_count    : 2071/2071
+empty_adat_banks                      : 2 (stream_count=0, header_size=20)
+format_0x76_total_parsed              : 1600115
+unk_0x1a_eq_0xCB58                    : 119539 (opus=119324, pcm_f32le=192, pcm_s16le=15, xma2=8)
+unk_0x1a_distinct_values              : 54960
+xma2_preskip_eq_ceil_spc_128          : 1818/1818
+midi_chunks                           : 2
+midi @0x27e00e6a0 (bank=0x27dcd2000 + 0x33c6a0): size=453 has_MThd=True has_MTrk=True
+midi @0x27dde5cd0 (bank=0x27dcd2000 + 0x113cd0): size=3068 has_MThd=True has_MTrk=True
+levels_rpf_bytes                      : 76155065056 (70.9 GiB; not scanned)
+prefix_region_end                     : 0x129b000 (19509248 bytes, 18.6 MiB)
+distance_0x400000_to_0x129b000        : 15314944 bytes (14.6 MiB)
+total_adat_banks_scanned              : 7815 (7162 + 638 + 15)
+data_0x55_2048_aligned                : 1603104/1603123 (99.9988%)
+unk_0x1a_0xCB58_decimal               : 52056
+opus_packets_total_repo_samples       : 46726 (30558 + 14636 + 1532)
+
+## 5. Initial audio.head.bin Sample Measurement (first 60 zlib streams)
+# Command: python3 tools/crosscheck_summaries.py audio-head samples
+audio_head_bytes                      : 4194304
+zlib_streams_scanned                  : 60
+first4_histogram                      : {'0x00000000': 5, '0x0000803f': 2, '0xffffffff': 6, 'other_float_pcm_patterns': 42, 'printable_ascii_prefix': 5}
+adat_magic_at_stream_zero             : 0
+awc_magic_at_stream_zero              : 0
+
+## 6. Format, Chunk and Framing Cross-Checks
+# Command: python3 tools/crosscheck_summaries.py audio-details <game_dir>
+format_0x76_total_parsed              : 1600115
+reserved_0x1e_zero                    : 1600115/1600115
+markers_size_top5                     : [(32, 330777), (16, 88542), (320, 38), (272, 36), (288, 33)]
+peak_size_top5                        : [(48, 79536), (44, 77377), (42, 77036), (46, 72845), (52, 64760)]
+envelope_f32_size_top5                : [(80, 16735), (72, 16663), (88, 16385), (96, 16111), (64, 15997)]
+streamformat_size_top5                : [(28, 2958), (44, 24), (76, 13), (60, 8), (140, 3)]
+rsc8_magic_at_0_sampled               : 100/100
+envelope_f32_sample_step_sampled      : 4800:49/49
+streaming_blocks_parsed               : 50/50
+streaming_table_pad_zero_to_2048      : 50/50
+opus_peak_formula_matches             : 605/605 (short<4096=0)
+opus_seektable_formula_matches        : 769/769
+opus_toc_bytes_observed               : 0x78:22167, 0xdc:12816, 0xfc:8415, 0xf8:8391

@@ -1,0 +1,142 @@
+# Command: python3 tools/pso_inspect.py --summary <game_dir>
+# Aggregate structural statistics across retail RPF9 archives and .ttpf containers.
+# Read-only measurement: NO asset names, NO game strings, NO payload bytes.
+
+=== RPF9 Metadata Scan: anim.rpf (4,407,626,384 bytes) ===
+Raw stream starts : PSIN=18, RBF0=1 (4B hits: EDUP=0 [plausible=0], ETPF=2 [plausible=0])
+Reassembled >64KiB: PSIN=7, RBF0=1
+PSIN logical      : 13/18 valid | variants={'lsch_chain': 15, 'pmap_chain': 3}
+PSIN chunk counts : {'PSIN': 18, 'LSCH': 15, 'LENM': 15, 'LSNS': 15, 'LGID': 10, 'LRSC': 10, 'CHKS': 13, 'PMAP': 3, 'PSCH': 3, 'PSIG': 3, 'STDN': 2, 'STNS': 3}
+      10  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+       5  PSIN -> LSCH -> LENM -> LSNS
+       2  PSIN -> PMAP -> PSCH -> PSIG -> STDN -> STNS -> CHKS
+       1  PSIN -> PMAP -> PSCH -> PSIG -> STNS -> CHKS
+RBF0 logical      : 1/1 valid | variants={'rage9_ext': 1}
+RBF0 type counts  : {'0x00': 28962, '0x60': 1126, 'data_0xfdff': 20031, 'close_0xffff': 28962, '0x10': 6677}
+
+=== RPF9 Metadata Scan: appdata0.rpf (8,880 bytes) === PSIN=0 RBF0=0 (EDUP_plausible=0, ETPF_plausible=0)
+=== RPF9 Metadata Scan: audio.rpf (28,543,454,672 bytes) === PSIN=0 RBF0=0 (EDUP_plausible=0, ETPF_plausible=0)
+=== RPF9 Metadata Scan: common.rpf (6,642,192 bytes) === PSIN=0 RBF0=0 (EDUP_plausible=0, ETPF_plausible=0)
+=== RPF9 Metadata Scan: data.rpf (481,544,304 bytes) ===
+Raw stream starts : PSIN=2281, RBF0=1263 (4B hits: EDUP=0 [plausible=0], ETPF=0 [plausible=0])
+Reassembled >64KiB: PSIN=141, RBF0=20
+PSIN logical      : 2256/2281 valid | variants={'lsch_chain': 2225, 'pmap_chain': 56}
+PSIN chunk counts : {'PSIN': 2281, 'LSCH': 2225, 'LENM': 2225, 'LSNS': 2225, 'LGID': 2200, 'LRSC': 2200, 'CHKS': 2256, 'PMAP': 56, 'PSCH': 56, 'PSIG': 56, 'STNS': 56, 'STDN': 3, 'STFN': 1}
+    2200  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+      52  PSIN -> PMAP -> PSCH -> PSIG -> STNS -> CHKS
+      25  PSIN -> LSCH -> LENM -> LSNS
+       3  PSIN -> PMAP -> PSCH -> PSIG -> STDN -> STNS -> CHKS
+       1  PSIN -> PMAP -> PSCH -> PSIG -> STFN -> STNS -> CHKS
+RBF0 logical      : 1263/1263 valid | variants={'rage9_ext': 1260, 'classic': 3}
+RBF0 type counts  : {'0x00': 475461, 'data_0xfdff': 254935, 'close_0xffff': 475461, '0x60': 85924, '0x40': 38304, '0x10': 29400, '0x20': 3410, '0x30': 3452}
+
+=== RPF9 Metadata Scan: levels.rpf (76,155,065,056 bytes) ===
+Raw stream starts : PSIN=6982, RBF0=9 (4B hits: EDUP=4 [plausible=0], ETPF=11 [plausible=0])
+Reassembled >64KiB: PSIN=324, RBF0=0
+PSIN logical      : 6951/6982 valid | variants={'lsch_chain': 6982}
+PSIN chunk counts : {'PSIN': 6982, 'LSCH': 6982, 'LENM': 6982, 'LSNS': 6982, 'LGID': 6951, 'LRSC': 6951, 'CHKS': 6951}
+    6951  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+      31  PSIN -> LSCH -> LENM -> LSNS
+RBF0 logical      : 0/9 valid | variants={'rage9_ext': 9}
+RBF0 type counts  : {'0x00': 106, '0x60': 18, 'data_0xfdff': 36, 'close_0xffff': 43, '0x10': 15, '0x50': 9}
+
+=== RPF9 Metadata Scan: movies.rpf (8,832,481,776 bytes) === PSIN=0 RBF0=0 (EDUP_plausible=0, ETPF_plausible=0)
+=== RPF9 Metadata Scan: navmeshes.rpf (6,707,512,496 bytes) ===
+Raw stream starts : PSIN=22, RBF0=0 (4B hits: EDUP=2 [plausible=0], ETPF=0 [plausible=0])
+Reassembled >64KiB: PSIN=21, RBF0=0
+PSIN logical      : 21/22 valid | variants={'lsch_chain': 22}
+PSIN chunk counts : {'PSIN': 22, 'LSCH': 22, 'LENM': 22, 'LSNS': 22, 'LGID': 21, 'LRSC': 21, 'CHKS': 21}
+      21  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+       1  PSIN -> LSCH -> LENM -> LSNS
+RBF0 logical      : 0/0 valid | variants={}
+
+=== RPF9 Metadata Scan: core_bvh4.rpf (8,297,921,520 bytes) === PSIN=0 RBF0=0 (EDUP_plausible=0, ETPF_plausible=0)
+=== RPF9 Metadata Scan: core_licenses_data.rpf (13,536 bytes) === PSIN=0 RBF0=0 (EDUP_plausible=0, ETPF_plausible=0)
+=== RPF9 Metadata Scan: core_restofworld.rpf (1,295,760,752 bytes) ===
+Raw stream starts : PSIN=6, RBF0=3 (4B hits: EDUP=2 [plausible=0], ETPF=1 [plausible=0])
+Reassembled >64KiB: PSIN=0, RBF0=0
+PSIN logical      : 5/6 valid | variants={'lsch_chain': 6}
+PSIN chunk counts : {'PSIN': 6, 'LSCH': 6, 'LENM': 6, 'LSNS': 6, 'LGID': 5, 'LRSC': 5, 'CHKS': 5}
+       5  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+       1  PSIN -> LSCH -> LENM -> LSNS
+RBF0 logical      : 3/3 valid | variants={'rage9_ext': 3}
+RBF0 type counts  : {'0x00': 514, 'data_0xfdff': 111, 'close_0xffff': 514, '0x60': 233, '0x40': 250, '0x10': 652}
+
+=== RPF9 Metadata Scan: core_restofworld001.rpf (791,984 bytes) === PSIN=0 RBF0=0 (EDUP_plausible=0, ETPF_plausible=0)
+=== RPF9 Metadata Scan: shared_minigame000.rpf (810,581,008 bytes) ===
+Raw stream starts : PSIN=73, RBF0=0 (4B hits: EDUP=1 [plausible=1], ETPF=0 [plausible=0])
+Reassembled >64KiB: PSIN=3, RBF0=0
+PSIN logical      : 73/73 valid | variants={'lsch_chain': 73}
+PSIN chunk counts : {'PSIN': 73, 'LSCH': 73, 'LENM': 73, 'LSNS': 73, 'LGID': 73, 'LRSC': 73, 'CHKS': 73}
+      73  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+RBF0 logical      : 0/0 valid | variants={}
+
+=== RPF9 Metadata Scan: shared_minigame000_bvh4.rpf (61,987,040 bytes) === PSIN=0 RBF0=0 (EDUP_plausible=0, ETPF_plausible=0)
+=== RPF9 Metadata Scan: story000.rpf (20,022,508,672 bytes) ===
+Raw stream starts : PSIN=5348, RBF0=1 (4B hits: EDUP=9 [plausible=0], ETPF=7 [plausible=0])
+Reassembled >64KiB: PSIN=259, RBF0=0
+PSIN logical      : 5316/5348 valid | variants={'lsch_chain': 5348}
+PSIN chunk counts : {'PSIN': 5348, 'LSCH': 5348, 'LENM': 5348, 'LSNS': 5348, 'LGID': 5317, 'LRSC': 5317, 'CHKS': 5317}
+    5317  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+      31  PSIN -> LSCH -> LENM -> LSNS
+RBF0 logical      : 1/1 valid | variants={'rage9_ext': 1}
+RBF0 type counts  : {'0x00': 340, '0x60': 20, '0x10': 1412, '0x40': 40, 'close_0xffff': 340}
+
+=== RPF9 Metadata Scan: story000_script.rpf (78,023,728 bytes) ===
+Raw stream starts : PSIN=2309, RBF0=0 (4B hits: EDUP=0 [plausible=0], ETPF=0 [plausible=0])
+Reassembled >64KiB: PSIN=171, RBF0=0
+PSIN logical      : 2270/2309 valid | variants={'lsch_chain': 2309}
+PSIN chunk counts : {'PSIN': 2309, 'LSCH': 2309, 'LENM': 2309, 'LSNS': 2309, 'LGID': 2270, 'LRSC': 2270, 'CHKS': 2270}
+    2270  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+      39  PSIN -> LSCH -> LENM -> LSNS
+RBF0 logical      : 0/0 valid | variants={}
+
+=== RPF9 Metadata Scan: story000_bvh4.rpf (5,632 bytes) === PSIN=0 RBF0=0 (EDUP_plausible=0, ETPF_plausible=0)
+=== RPF9 Metadata Scan: story000_restofworld.rpf (198,354,992 bytes) ===
+Raw stream starts : PSIN=3, RBF0=0 (4B hits: EDUP=0 [plausible=0], ETPF=0 [plausible=0])
+Reassembled >64KiB: PSIN=1, RBF0=0
+PSIN logical      : 3/3 valid | variants={'lsch_chain': 3}
+PSIN chunk counts : {'PSIN': 3, 'LSCH': 3, 'LENM': 3, 'LSNS': 3, 'LGID': 3, 'LRSC': 3, 'CHKS': 3}
+       3  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+RBF0 logical      : 0/0 valid | variants={}
+
+=== RPF9 Metadata Scan: packs.rpf (4,798,213,264 bytes) ===
+Raw stream starts : PSIN=586, RBF0=1 (4B hits: EDUP=0 [plausible=0], ETPF=1 [plausible=0])
+Reassembled >64KiB: PSIN=89, RBF0=0
+PSIN logical      : 545/586 valid | variants={'lsch_chain': 583, 'pmap_chain': 3}
+PSIN chunk counts : {'PSIN': 586, 'LSCH': 583, 'LENM': 583, 'LSNS': 583, 'LGID': 543, 'LRSC': 543, 'CHKS': 545, 'PMAP': 3, 'PSCH': 3, 'PSIG': 3, 'STDN': 1, 'STNS': 3}
+     543  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+      40  PSIN -> LSCH -> LENM -> LSNS
+       2  PSIN -> PMAP -> PSCH -> PSIG -> STNS -> CHKS
+       1  PSIN -> PMAP -> PSCH -> PSIG -> STDN -> STNS
+RBF0 logical      : 0/1 valid | variants={'rage9_ext': 1}
+RBF0 type counts  : {'0x00': 3, '0x60': 1, '0x50': 1}
+
+=== RPF9 Metadata Scan: script.rpf (4,358,960 bytes) ===
+Raw stream starts : PSIN=1012, RBF0=0 (4B hits: EDUP=0 [plausible=0], ETPF=0 [plausible=0])
+Reassembled >64KiB: PSIN=3, RBF0=0
+PSIN logical      : 1012/1012 valid | variants={'lsch_chain': 1012}
+PSIN chunk counts : {'PSIN': 1012, 'LSCH': 1012, 'LENM': 1012, 'LSNS': 1012, 'LGID': 1012, 'LRSC': 1012, 'CHKS': 1012}
+    1012  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+RBF0 logical      : 0/0 valid | variants={}
+
+=== RPF9 Metadata Scan: shaders.rpf (411,695,600 bytes) === PSIN=0 RBF0=0 (EDUP_plausible=0, ETPF_plausible=0)
+=== RPF9 Metadata Scan: textures.rpf (192,585,024 bytes) === PSIN=0 RBF0=0 (EDUP_plausible=0, ETPF_plausible=0)
+
+=== Aggregate Metadata Summary (81 files, 223,525,022,656 bytes) ===
+RPF9 archives     : 22
+RDS5 .ttpf files  : 57 (headers parsed by tools/ttpf.py; not scanned here)
+Other files       : 2
+Raw stream starts : PSIN=18640, RBF0=1278
+Reassembled >64KiB: PSIN=1019, RBF0=21
+PSIN logical      : 18465/18640 valid | variants={'lsch_chain': 18578, 'pmap_chain': 62}
+PSIN chunk counts : {'PSIN': 18640, 'LSCH': 18578, 'LENM': 18578, 'LSNS': 18578, 'LGID': 18405, 'LRSC': 18405, 'CHKS': 18466, 'PMAP': 62, 'PSCH': 62, 'PSIG': 62, 'STDN': 6, 'STNS': 62, 'STFN': 1}
+PSIN shapes:
+   18405  PSIN -> LSCH -> LENM -> LSNS -> LGID -> LRSC -> CHKS
+     173  PSIN -> LSCH -> LENM -> LSNS
+      55  PSIN -> PMAP -> PSCH -> PSIG -> STNS -> CHKS
+       5  PSIN -> PMAP -> PSCH -> PSIG -> STDN -> STNS -> CHKS
+       1  PSIN -> PMAP -> PSCH -> PSIG -> STFN -> STNS -> CHKS
+       1  PSIN -> PMAP -> PSCH -> PSIG -> STDN -> STNS
+RBF0 logical      : 1268/1278 valid | variants={'rage9_ext': 1275, 'classic': 3}
+RBF0 type counts  : {'0x00': 505386, '0x60': 87322, 'data_0xfdff': 275113, 'close_0xffff': 505320, '0x10': 38156, '0x40': 38594, '0x20': 3410, '0x30': 3452, '0x50': 10}

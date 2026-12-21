@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rpf9-tools"
+dynamic = ["version"]
+description = "Unified CLI and Python tools for RPF9 container inspection, indexing, path resolution, and name recovery."
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+rpf9 = "rpf9_tools.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "rpf9_tools.__version__"}
+
+[tool.setuptools]
+packages = ["rpf9_tools", "rpf9_tools._tools"]
+package-dir = {"" = "src", "rpf9_tools._tools" = "tools"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
