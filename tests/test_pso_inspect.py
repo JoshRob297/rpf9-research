@@ -360,6 +360,10 @@ class TestPsoInspect(unittest.TestCase):
         short = b"".join(short_pieces)
         self.assertFalse(pso_inspect.inspect_psin(short)["valid_structure"])
 
+        pmap = bytearray(build_synthetic_pmap_psin())
+        pmap[8:16] = b"XXXXXXXX"
+        self.assertFalse(pso_inspect.inspect_psin(bytes(pmap))["valid_structure"])
+
     def test_rbf0_empty_header_and_truncated_tables(self) -> None:
         empty = pso_inspect.inspect_rbf0(b"RBF0" + pso_inspect.RBF0_RAGE9_EXT_HDR)
         self.assertFalse(empty["valid_structure"])

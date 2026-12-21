@@ -56,6 +56,10 @@ def _u16_le(data: bytes | memoryview, offset: int) -> int:
     return struct.unpack_from("<H", data, offset)[0]
 
 
+MAX_INSPECT_BUFFER_BYTES = 64 * 1024 * 1024
+MAX_DECOMPRESSED_BYTES = 64 * 1024 * 1024
+
+
 def try_decompress_zlib(data: bytes) -> tuple[bytes, int, bool]:
     """Attempt zlib decompression if data begins with a valid CMF/FLG header.
 
@@ -65,9 +69,11 @@ def try_decompress_zlib(data: bytes) -> tuple[bytes, int, bool]:
         return data, 0, False
     dec = zlib.decompressobj()
     try:
-        out = dec.decompress(data)
+        out = dec.decompress(data, MAX_DECOMPRESSED_BYTES)
         if dec.eof:
             return out, len(data) - len(dec.unused_data), True
+        if len(out) >= MAX_DECOMPRESSED_BYTES or dec.unconsumed_tail:
+            return data, 0, False
     except zlib.error:
         pass
     return data, 0, False
@@ -109,6 +115,7 @@ def parse_psin_body_pmap(body: bytes) -> dict[str, Any]:
     return {
         "has_p_separator": has_p_pad,
         "body_bytes": len(body),
+        "layout_exact": has_p_pad,
     }
 
 
@@ -249,7 +256,7 @@ def parse_pmap_body(body: bytes, psin_chunk_size: int | None = None) -> dict[str
         "flags": flags,
         "entry_count": count,
         "has_p_pad": pad6 == b"p" * 6,
-        "layout_exact": True,
+        "layout_exact": pad6 == b"p" * 6,
         "psin_tiling_exact": tiling_exact,
     }
 
@@ -962,9 +969,15 @@ def inspect_path(path: Path, reassemble_64k: bool = True) -> dict[str, Any]:
                             }
                         )
         return result
+    file_bytes = path.stat().st_size
+    if file_bytes > MAX_INSPECT_BUFFER_BYTES:
+        raise ValueError(
+            f"file too large for single-buffer inspection: {file_bytes} > "
+            f"{MAX_INSPECT_BUFFER_BYTES}"
+        )
     return {
         "file": path.name,
-        "file_bytes": path.stat().st_size,
+        "file_bytes": file_bytes,
         **inspect_buffer(path.read_bytes()),
     }
 

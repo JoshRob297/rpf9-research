@@ -75,11 +75,11 @@ Eleven chunk tags appear across the **7,652,865** chunks in `audio.rpf`, **23,04
 |---|---|---:|---|
 | `0x55` | `DATA` | 1,603,123 | **Confirmed**: Audio bitstream / sample payload (`22,687,824,934` B total; `99.9988%` multiple of `2,048` B; the `19` non-2048-aligned chunks match the `19` `pcm_s16le` streams). |
 | `0x76` | `FORMAT` | 1,600,115 | **Confirmed**: Fixed `32`-byte per-stream audio format descriptor (`1,600,115 / 1,600,115` are `32` B) (`§4.1`). |
-| `0xa3` | `SEEKTABLE` | 1,602,877 | **Confirmed**: Array of `u32` LE sample positions per `2,048`-byte block (`4 * (blocks + 1)` B for Opus; `4 * blocks` B for XMA2; absent on PCM). |
-| `0x36` | `PEAK` | 1,588,850 | **Plausible**: Array of `u16` LE peak/amplitude values per 4,096-sample window (`2 * max(0, (samples_per_channel // 4096) - 1)` B on inspected Opus streams; omitted on short clips `< 4,096` samples). |
-| `0xbd` | `MARKERS` | 420,168 | **Plausible**: `16`-byte-aligned records containing `(u32 hash, u32 timestamp_or_offset)` marker/cue entries (`32` B / `16` B dominant). |
-| `0xb2` | `ENVELOPE_F32` | 418,552 | **Plausible**: Sequence of `8`-byte `(u32 sample_offset, f32 value)` pairs stepped every `4,800` samples (`100` ms at `48` kHz, negative dB floats). |
-| `0x5c` | `RSC8_META` | 414,181 | **Confirmed container / Undetermined schema**: Embedded `RSC8` paged resource (`b"RSC8"` magic at `+0x00`) accompanying speech/dialogue streams. |
+| `0xa3` | `SEEKTABLE` | 1,602,877 | **Confirmed**: Array of `u32` LE sample positions per `2,048`-byte block (`4 * (blocks + 1)` B for Opus on `769 / 769` inspected streams; `4 * blocks` B for XMA2; absent on PCM; `raw/audio_summary.txt` §§3, 6). |
+| `0x36` | `PEAK` | 1,588,850 | **Plausible**: Array of `u16` LE peak/amplitude values per 4,096-sample window (`2 * max(0, (samples_per_channel // 4096) - 1)` B on `605 / 605` inspected Opus streams; `raw/audio_summary.txt` §6). |
+| `0xbd` | `MARKERS` | 420,168 | **Plausible**: `16`-byte-aligned records containing `(u32 hash, u32 timestamp_or_offset)` marker/cue entries (`32` B = `330,777`, `16` B = `88,542` of the sampled descriptors; `raw/audio_summary.txt` §6). |
+| `0xb2` | `ENVELOPE_F32` | 418,552 | **Plausible**: Sequence of `8`-byte `(u32 sample_offset, f32 value)` pairs stepped every `4,800` samples (`100` ms at `48` kHz, negative dB floats) in `49 / 49` sampled chunks (`raw/audio_summary.txt` §6). |
+| `0x5c` | `RSC8_META` | 414,181 | **Confirmed container / Undetermined schema**: Embedded `RSC8` paged resource (`b"RSC8"` magic at `+0x00` in `100 / 100` sampled chunks; `raw/audio_summary.txt` §6) accompanying speech/dialogue streams. |
 | `0x48` | `STREAMFORMAT` | 3,008 | **Confirmed**: Streaming bank header (`12` B) + `channel_count * 16` B channel descriptors (`§4.2`). |
 | `0x5a` | `TAG_0x5A` | 1,185 | **Not determined**: Variable-size structured records observed in speech/XMA2 banks; schema not isolated. |
 | `0xd9` | `TAG_0xD9` | 804 | **Not determined**: Variable-size indexed table observed alongside `0x5a`; schema not isolated. |
@@ -95,7 +95,7 @@ Eleven chunk tags appear across the **7,652,865** chunks in `audio.rpf`, **23,04
 |---|---|---|---|
 | `0x00` | `u32` | `total_samples` | **Confirmed**: Total samples across channels (`samples_per_channel * channels` for Opus/PCM_S16LE; `total_frames * 512` for XMA2; padded buffer samples for PCM_F32LE). |
 | `0x04` | `i32` | `loop_point_samples` | **Confirmed**: `-1` (`0xFFFFFFFF`) when unlooped; `>= 0` loop start sample when looped. |
-| `0x08` | `u16` | `sample_rate` | **Confirmed**: Sample rate in Hz (`32,000` Hz and `48,000` Hz account for `99.995%`). |
+| `0x08` | `u16` | `sample_rate` | **Confirmed**: Sample rate in Hz (`32,000` Hz and `48,000` Hz account for `99.996%`). |
 | `0x0a` | `i16` | `headroom` | **Plausible**: Signed peak headroom / gain scaling in centibels/millibels. |
 | `0x0c` | `u32` | `samples_per_channel` | **Confirmed** for Opus/PCM_S16LE/XMA2 (exact unpadded single-channel sample count); in `pcm_f32le` (`0x02`) holds a smaller active sample count than `+0x00`. |
 | `0x10` | `u16` | `unk_0x10` | **Not determined**: Observed `0` on sampled streams. |
@@ -106,7 +106,7 @@ Eleven chunk tags appear across the **7,652,865** chunks in `audio.rpf`, **23,04
 | `0x1a` | `u16` | `unk_0x1a` | **Not determined**: `0xCB58` (`52,056`) appears on `119,539` entries across codecs; varies per stream on others (tested across codecs/rates, no single mapping isolated; `raw/audio_summary.txt` §4). |
 | `0x1c` | `u8` | `codec_id` | **Confirmed**: `0` = `pcm_s16le`, `2` = `pcm_f32le`, `5` = `xma2`, `11` = `opus`. |
 | `0x1d` | `u8` | `channels` | **Confirmed**: Channel count (`1` = mono, `2` = stereo). |
-| `0x1e` | `u16` | `reserved_0x1e` | **Confirmed zero**: `0x0000` across `1,600,115 / 1,600,115` chunks in `audio.rpf`. |
+| `0x1e` | `u16` | `reserved_0x1e` | **Confirmed zero**: `0x0000` across `1,600,115 / 1,600,115` chunks in `audio.rpf` (`raw/audio_summary.txt` §6). |
 
 ### 4.2 `0x48` `STREAMFORMAT` (`12 + 16 * channel_count` bytes LE, `3,008` banks in `audio.rpf`)
 
@@ -129,9 +129,9 @@ Eleven chunk tags appear across the **7,652,865** chunks in `audio.rpf`, **23,04
 ## 5. `0x55` `DATA` Packet Framing by Codec
 
 1. **Opus (`codec_id = 11`) — Confirmed**:
-   - Stored in contiguous **`2,048`-byte seek-blocks**. Inside each `2,048`-byte block, packets are stored back-to-back as **`[u16_le packet_length][raw Opus packet]`** (TOC bytes observed: `0xF8` CELT FB 20 ms mono, `0xFC` CELT FB 20 ms stereo, `0xD8` CELT SWB 20 ms mono, `0x78` Hybrid SWB 20 ms mono).
+   - Stored in contiguous **`2,048`-byte seek-blocks**. Inside each `2,048`-byte block, packets are stored back-to-back as **`[u16_le packet_length][raw Opus packet]`** (TOC bytes observed: `0xF8`, `0xFC`, `0xDC`, `0x78`; `raw/audio_summary.txt` §6).
    - A `u16_le == 0x0000` marks the end of packets in that block, followed by `0x00` padding to the `2,048`-byte boundary.
-   - Validated via `tools/audio_inspect.py --check-data` on repo samples: **46,726** Opus packets parsed (`30,558` in `audio.tail.bin`, `14,636` in `shared_minigame000.head.bin`, `1,532` in `shared_minigame000.q1.bin`) with **0** framing errors (`raw/audio_summary.txt` §2).
+   - Validated via `tools/audio_inspect.py --check-data` on repo samples: **46,726** Opus packets parsed (`30,558` in `audio.tail.bin`, `14,636` in `shared_minigame000.head.bin`, `1,532` in `shared_minigame000.q1.bin`) with **0** framing errors (`raw/audio_summary.txt` §2). The two `shared_minigame000` sample files are truncated windows of larger banks, so `--validate` reports `Validation fails: 1` for chunks outside the window while parse errors stay `0` (`raw/audio_summary.txt` §2).
 2. **XMA2 (`codec_id = 5`) — Confirmed**:
    - Stored as contiguous **`2,048`-byte Xbox XMA2 packets**, each beginning with a **4-byte big-endian XMA2 packet header** (`frameCount` = 6 bits `[26..31]`, `frameOffsetInBits` = 15 bits `[11..25]`, `packetMetadata` = 3 bits `[8..10]`, `packetSkipCount` = 8 bits `[0..7]`), `512` samples per XMA2 frame.
    - Spot-checked on `audio.rpf @0x69dbc6000` (`11 / 11` streams): `total_xma2_frames * 512 == format.total_samples`, `len(0xa3) // 4 == packets_2048`, and cumulative `frameCount * 512` matches `0xa3` `SEEKTABLE` entries (`raw/audio_summary.txt` §3).
@@ -140,7 +140,7 @@ Eleven chunk tags appear across the **7,652,865** chunks in `audio.rpf`, **23,04
 4. **PCM 32-bit Float LE (`codec_id = 2`) — Confirmed**:
    - Unframed IEEE 754 `float32` little-endian samples (`data_bytes == total_samples * 4`, padded to `2,048`-byte multiples, no `0xa3` `SEEKTABLE`; `6 / 6` spot-checked at `@0x697c43000` in `audio.rpf`) (`raw/audio_summary.txt` §3).
 5. **Streaming Multi-Channel `0x55` (`flags & 0x04`) — Partially Determined**:
-   - Begins with `channel_count * 24`-byte channel block descriptors (`packet_count` and sample counts), followed by a `u32` packet sample-offset table padded with `0x00` to `2,048` bytes (`0x800`), after which `2,048`-byte Opus blocks begin (`[u16_le len][Opus pkt]`). Exact semantics of the remaining fields inside the `24`-byte per-channel header are **not determined**.
+   - Begins with `channel_count * 24`-byte channel block descriptors (`packet_count` and sample counts), followed by a `u32` packet sample-offset table padded with `0x00` to `2,048` bytes (`0x800`; zero-pad verified on `50 / 50` sampled streaming blocks), after which `2,048`-byte Opus blocks begin (`[u16_le len][Opus pkt]`). Exact semantics of the remaining fields inside the `24`-byte per-channel header are **not determined** (`raw/audio_summary.txt` §6).
 
 ---
 
@@ -164,6 +164,6 @@ python3 tools/audio_inspect.py --scan --validate path/to/audio.rpf --json
 
 Preserved from the initial investigation before full-file `ADAT` scanning (`raw/audio_summary.txt` §5):
 
-- `audio.rpf` contains **838** zlib streams in its `[0x5000 .. 0x1294000)` prefix region (within the nested `RPF9` at `0x2000`).
+- `audio.rpf` contains **838** zlib streams in its `[0x5000 .. 0x1294000)` prefix region (within the nested `RPF9` at `0x2000`; `raw/firmas.txt`, `raw/audio_summary.txt` §4).
 - Inflating the first 60 streams from `audio.head.bin` yielded `0xffffffff` (`6`), `0x00000000` (`5`), `0x0000803f` (`2`, float `1.0`), printable ASCII prefix (`5`), and other float/PCM patterns (`42`), with **0** `ADAT` or `AWC` magics at stream offset zero.
 - Full-archive scanning (`§1`) shows why: `audio.head.bin` (`[0x0 .. 0x400000)`) ends inside the `audMetadata` prefix region, **14.6 MiB** (`15,314,944` B) before the first `ADAT` audio bank appears at `0x129b000`.

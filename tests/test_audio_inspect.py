@@ -512,19 +512,46 @@ class TestArchiveScanAndCli(unittest.TestCase):
             os.unlink(bad_hdr_path)
 
     def test_scan_boundary_magic_detection(self) -> None:
-        hdr = struct.pack("<4sIII", b"ADAT", 0xFF020001, 0, 24) + b"\x00" * 8
+        adat_hdr = struct.pack("<4sIII", b"ADAT", 0xFF020001, 0, 24) + b"\x00" * 8
+        rpf9_hdr = struct.pack(
+            "<16I",
+            0x52504639,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0x47A00,
+            0x150,
+            0,
+            0,
+            0,
+            0,
+            16,
+            0,
+            0,
+            0,
+        )
         boundary = 16 * 1024 * 1024
-        for offset in (boundary - 67, boundary - 3):
-            buf = bytearray(offset + len(hdr) + 8)
-            buf[offset : offset + len(hdr)] = hdr
-            with tempfile.NamedTemporaryFile(suffix=".rpf", delete=False) as tf:
-                tf.write(buf)
-                path = Path(tf.name)
-            try:
+        with tempfile.TemporaryDirectory() as tmp:
+            for offset in (boundary - 67, boundary - 15, boundary - 10, boundary - 4):
+                path = Path(tmp) / f"adat_{offset}.rpf"
+                with path.open("wb") as f:
+                    f.truncate(offset + len(adat_hdr) + 8)
+                    f.seek(offset)
+                    f.write(adat_hdr)
                 rep = audio_inspect.scan_container_file(path, validate=False)
                 self.assertEqual(rep["adat_containers"], 1, offset)
-            finally:
-                os.unlink(path)
+                self.assertEqual(rep["false_magic_hits"], 0, offset)
+
+            for offset in (boundary - 63, boundary - 10, boundary - 4):
+                path = Path(tmp) / f"rpf9_{offset}.rpf"
+                with path.open("wb") as f:
+                    f.truncate(offset + len(rpf9_hdr) + 8)
+                    f.seek(offset)
+                    f.write(rpf9_hdr)
+                rep = audio_inspect.scan_container_file(path, validate=False)
+                self.assertEqual(rep["rpf9_headers_found"], 1, offset)
 
     def test_read_adat_window_rejects_huge_header(self) -> None:
         bad_hdr = struct.pack("<4sIII", b"ADAT", 0xFF020001, 0, 0x100000) + b"\x00" * 16

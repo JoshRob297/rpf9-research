@@ -65,10 +65,13 @@ def _package_tool_resource(script_name: str):
     """Return the packaged ``rpf9_tools._tools`` resource, if available."""
     try:
         candidate = resources.files("rpf9_tools._tools").joinpath(script_name)
+        if candidate.is_file():
+            return candidate
     except (ModuleNotFoundError, FileNotFoundError):
-        return None
-    if candidate.is_file():
-        return candidate
+        pass
+    fallback = Path(__file__).resolve().parent / "_tools" / script_name
+    if fallback.is_file():
+        return fallback
     return None
 
 

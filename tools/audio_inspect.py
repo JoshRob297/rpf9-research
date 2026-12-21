@@ -25,6 +25,7 @@ ADAT_MAGIC = b"ADAT"
 RPF9_MAGIC_BYTES = b"9FPR"
 HEADER_MIN_SIZE = 16
 MAX_ADAT_HEADER_SIZE = 16 * 1024 * 1024
+MAX_METADATA_CHUNK_SIZE = 1024 * 1024
 SEEK_BLOCK_SIZE = 2048
 
 FLAG_VARIABLE_CHUNKS = 0x01
@@ -645,7 +646,7 @@ def _is_plausible_adat_header_16(buf: bytes, idx: int) -> bool:
         ver == 1
         and b7 == 0xFF
         and flags in KNOWN_ADAT_FLAGS
-        and hsz >= HEADER_MIN_SIZE
+        and HEADER_MIN_SIZE <= hsz <= MAX_ADAT_HEADER_SIZE
         and cnt < 100000
     )
 
@@ -677,6 +678,8 @@ def scan_container_file(
     adat_offsets: list[tuple[int, bool]] = []
     false_magic_hits = 0
     rpf9_headers = 0
+    seen_adat: set[int] = set()
+    seen_rpf9: set[int] = set()
 
     with path.open("rb") as f:
         prev = b""
@@ -685,9 +688,9 @@ def scan_container_file(
             chunk = f.read(buf_sz)
             if not chunk:
                 break
+            is_last = len(chunk) < buf_sz
             data = prev + chunk
             base = off - len(prev)
-            min_abs = off - 3
 
             pos = 0
             while True:
@@ -695,13 +698,20 @@ def scan_container_file(
                 if idx == -1:
                     break
                 abs_off = base + idx
-                if abs_off < min_abs:
+                if abs_off in seen_adat:
+                    pos = idx + 4
+                    continue
+                if idx + HEADER_MIN_SIZE > len(data):
+                    if is_last:
+                        false_magic_hits += 1
+                        seen_adat.add(abs_off)
                     pos = idx + 4
                     continue
                 if _is_plausible_adat_header_16(data, idx):
                     adat_offsets.append((abs_off, abs_off % 4096 == 0))
                 else:
                     false_magic_hits += 1
+                seen_adat.add(abs_off)
                 pos = idx + 4
 
             pos = 0
@@ -710,11 +720,17 @@ def scan_container_file(
                 if idx == -1:
                     break
                 abs_off = base + idx
-                if abs_off < min_abs:
+                if abs_off in seen_rpf9:
+                    pos = idx + 4
+                    continue
+                if idx + 64 > len(data):
+                    if is_last:
+                        seen_rpf9.add(abs_off)
                     pos = idx + 4
                     continue
                 if _is_valid_rpf9_header_64(data, idx):
                     rpf9_headers += 1
+                seen_rpf9.add(abs_off)
                 pos = idx + 4
 
             prev = data[-overlap:]
@@ -749,7 +765,11 @@ def scan_container_file(
             f.seek(aoff)
             hdr16 = f.read(HEADER_MIN_SIZE)
             _, _, _, hsz = struct.unpack("<4sIII", hdr16)
-            if aoff + hsz > file_size or hsz < HEADER_MIN_SIZE:
+            if (
+                aoff + hsz > file_size
+                or hsz < HEADER_MIN_SIZE
+                or hsz > MAX_ADAT_HEADER_SIZE
+            ):
                 parse_errors += 1
                 continue
             f.seek(aoff)
@@ -799,6 +819,12 @@ def scan_container_file(
                 if ct in (0x76, 0x48):
                     if aoff + co + cs > file_size:
                         truncated_metadata_chunks += 1
+                        continue
+                    if cs > MAX_METADATA_CHUNK_SIZE:
+                        if validate:
+                            issues.append(
+                                f"{ch['tag_name']} chunk size {cs} exceeds metadata cap"
+                            )
                         continue
                     meta_targets.append((co, co + cs))
                     if ct == 0x76:

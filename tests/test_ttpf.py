@@ -246,6 +246,8 @@ class TestTtpfParser(unittest.TestCase):
         # 1. Truncated header
         with self.assertRaises(ValueError):
             ttpf.parse_rds5_header(b"RDS5" + b"\x00" * 19)
+        with self.assertRaises(ValueError):
+            ttpf.parse_rds5_header(struct.pack("<4s5I", b"RDS5", 2, 0, 0x16000000, 1, 0))
 
         # 2. Bad magic
         with self.assertRaises(ValueError):

@@ -117,8 +117,11 @@ def parse_rds5_header(data: bytes) -> dict[str, Any]:
         raise ValueError(
             f"Invalid RDS5 magic {magic_bytes!r} (0x{magic_u32:08x}); expected {RDS5_MAGIC_BYTES!r}"
         )
-    if u04 < 2:
-        raise ValueError(f"Invalid RDS5 u04 table count {u04}; expected >= 2 (at least 1 chunk + sentinel)")
+    if u04 < 3:
+        raise ValueError(
+            f"Invalid RDS5 u04 table count {u04}; "
+            "expected >= 3 (at least 1 chunk + sentinel)"
+        )
 
     u0c_low8 = u0c & 0xFF
     full_virtual_bytes = (u0c_low8 << 32) | u08
@@ -542,8 +545,14 @@ def inspect_file(
         meta_end = etpf_header["metadata_end_offset"]
         if meta_end <= first_chunk_off <= file_size:
             fp.seek(meta_end)
-            pad = fp.read(first_chunk_off - meta_end)
-            tail_pad_nonzero = len(pad) - pad.count(0)
+            remaining = first_chunk_off - meta_end
+            tail_pad_nonzero = 0
+            while remaining > 0:
+                block = fp.read(min(remaining, 1024 * 1024))
+                if not block:
+                    break
+                tail_pad_nonzero += len(block) - block.count(0)
+                remaining -= len(block)
         else:
             tail_pad_nonzero = None
 
@@ -684,7 +693,7 @@ def format_human(report: dict[str, Any]) -> str:
         "",
         "RDS5 Header (24 bytes):",
         f"  magic             : {rds['magic']} ({rds['magic_hex']})",
-        f"  u04 table count   : {rds['u04_table_count']} ({rds['chunk_count']} chunks + 1 sentinel)",
+        f"  u04 table count   : {rds['u04_table_count']} ({rds['chunk_count']} chunks + 1 sentinel = {rds['rds5_entry_count']} entries)",
         f"  virtual size      : {rds['virtual_size_bytes']} bytes ({rds['virtual_pages']} x 4 KiB pages; u0c={rds['u0c_flags_hi24_hex']})",
         f"  u10 ETPF block    : {rds['u10_etpf_offset_blocks']} -> offset {etpf['offset_hex']} (expected {rds['expected_u10_blocks']})",
         f"  u14 flags         : {rds['u14_flags_hex']}",

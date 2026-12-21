@@ -156,6 +156,12 @@ class TestCliMeta(unittest.TestCase):
             self.assertEqual(build.returncode, 0, build.stderr)
             wheels = list(wheel_dir.glob("rpf9_tools-*.whl"))
             self.assertEqual(len(wheels), 1, build.stdout + build.stderr)
+            import zipfile
+
+            with zipfile.ZipFile(wheels[0]) as zf:
+                names = zf.namelist()
+            self.assertIn("rpf9_tools/_tools/__init__.py", names)
+            self.assertIn("rpf9_tools/_tools/rpf9.py", names)
 
             site = root / "site"
             install = subprocess.run(
