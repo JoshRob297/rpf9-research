@@ -2,6 +2,13 @@
 
 [English](NESTED.md) · **Español**
 
+> **Actualización 2026-12-21:** el descifrado fija los campos de cabecera: el `u16` bajo de `+0x20`
+> es `columns`, el `u16` alto es `trailer_columns`, y el byte bajo de `+0x2C` es `index_width`
+> (`1/2/4`). Los anchos medidos `9/10/12` de abajo son el tamaño de la sección trailer cifrada
+> `[toc_end..toc_size)` (índice trailer por entrada de `index_width` bytes más valores trailer de 8
+> bytes, no un registro empaquetado). Los conteos de cabecera y el descubrimiento anidado siguen
+> válidos; el layout exacto está en `docs/TOC-RPF9.es.md`.
+
 Los 22 archivos de nivel superior comparten la misma forma de cabecera: la mitad alta de `+0x20`
 vale 1 y el paso de la tabla es de 9 o 10 bytes. Las muestras anteriores mostraban además
 cabeceras donde esa mitad vale 2 y la tabla no cuadra con ese paso. Aquí se cierra esa pregunta

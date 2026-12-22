@@ -62,7 +62,7 @@ class TestCliMeta(unittest.TestCase):
                 cli.main(["--help"])
         self.assertEqual(ctx.exception.code, 0)
         out = buf.getvalue()
-        for cmd in ("inspect", "resolve", "index", "merge", "names"):
+        for cmd in ("inspect", "resolve", "index", "merge", "names", "toc"):
             self.assertIn(cmd, out)
         self.assertIn("--version", out)
 
@@ -95,6 +95,7 @@ class TestCliMeta(unittest.TestCase):
             "index": "--keep-db",
             "merge": "--source",
             "names": "--validate",
+            "toc": "--exe",
         }
         for cmd, flag in expected_flags.items():
             with self.subTest(cmd=cmd):
@@ -192,6 +193,7 @@ class TestCliMeta(unittest.TestCase):
                 ("index", "--keep-db"),
                 ("merge", "--source"),
                 ("names", "--validate"),
+                ("toc", "--exe"),
             ):
                 with self.subTest(cmd=cmd):
                     proc = subprocess.run(

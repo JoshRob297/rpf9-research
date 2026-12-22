@@ -1,0 +1,21 @@
+# Full-package RPF9 TOC unlock validation (read-only aggregate statistics)
+# Command: python3 tools/toc_unlock.py --exe <exe> <game_dir>
+# Input: 22 standalone archives and all nested archives reachable from them.
+# Output below contains aggregate counts only: no names, paths, payloads or key bytes.
+
+top_level_archives        : 22
+nested_archives           : 4351
+total_archives            : 4373
+entries                   : 1255039
+location_entries          : 1255039
+resource_entries          : 1153560
+chunked_entries           : 1178052
+encrypted_entries         : 1398
+nested_archive_entries    : 4351
+signature_chunks          : 4373
+parse_errors              : 0
+out_of_bounds_entries     : 0
+overlapping_entries       : 0
+toc_bytes_total           : 166374576
+columns_total             : 24948
+type_counts              : 0:4351, 2:167897, 3:55488, 4:48584, 5:2612, 6:92199, 11:48612, 14:2, 15:250434, 16:22382, 17:22440, 18:611, 64:443, 66:87, 67:62384, 69:1, 70:8443, 72:226, 73:166072, 74:6308, 77:3, 78:25608, 79:27644, 86:11, 87:15067, 88:40019, 89:746, 93:211, 94:80, 95:518, 96:1, 99:98, 100:27482, 101:5, 102:142, 103:6762, 104:1476, 105:1476, 108:32878, 109:4, 110:5, 111:30511, 113:2715, 114:518, 115:8415

@@ -2,6 +2,13 @@
 
 **English** · [Español](NESTED.es.md)
 
+> **Update 2026-12-21:** decryption settles the header fields: `+0x20` low `u16` is `columns`,
+> `+0x20` high `u16` is `trailer_columns`, and `+0x2C` low byte is `index_width` (`1/2/4`). The
+> measured `9/10/12` widths below are the size of the encrypted trailer section `[toc_end..toc_size)`
+> (per-entry trailer index of `index_width` bytes plus 8-byte trailer values, not a packed entry
+> record). The header counts and nested discovery remain valid; the exact layout is in
+> `docs/TOC-RPF9.md`.
+
 The 22 top-level archives all carry the same header shape: the high half of `+0x20` is 1 and the
 table stride is 9 or 10 bytes. Earlier samples also showed headers where that half is 2 and the
 table does not fit that stride. This document closes that question with measurement.

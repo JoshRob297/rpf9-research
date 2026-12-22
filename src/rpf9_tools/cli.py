@@ -38,6 +38,11 @@ SUBCOMMANDS: tuple[tuple[str, str, str], ...] = (
         "name_recover.py",
         "Inflate RPF9 streams and recover resource names with provenance",
     ),
+    (
+        "toc",
+        "toc_unlock.py",
+        "Decrypt and parse an RPF9 TOC with key material read from the user's executable",
+    ),
 )
 
 _COMMAND_MAP: dict[str, str] = {cmd: script for cmd, script, _ in SUBCOMMANDS}

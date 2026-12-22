@@ -272,3 +272,21 @@ header fixtures (`raw/cabeceras/README.md:42`) and 122 nested headers from six a
   not measured format properties [hypothesis].
 - **`open-vfs`**, which our PSIN doc quotes for the chain order, was not cloned or reviewed here
   [verified].
+
+## 2026-12-21 update: the scene now decrypts the TOC
+
+The comparison above was written against older commits where none of the three readers decrypted the
+TOC. Since then the public scene has moved past geometry-only analysis:
+
+| project | status on the TOC |
+|---|---|
+| [zeozeozeo/rpf9](https://github.com/zeozeozeo/rpf9) | updated to v0.2.0 with TOC decryption, key blobs/tables shipped in its repo and a column-store/entry parser |
+| [nineforge0/forge9](https://github.com/nineforge0/forge9) | full TOC decrypt and re-encryption, byte-identical repacks, column system, user-supplied key material |
+| [0x000NULL/vicerpf](https://github.com/0x000NULL/vicerpf) | exact TOC reading with tables/keys extracted at run time from the user's executable; full `FORMAT.md` |
+| [Two-Play/openRAGE](https://github.com/Two-Play/openRAGE) PR #145 | exact TOC reading with key material extracted from the user's executable (PR closed) |
+| [breadbbbb/rpf9-explorer](https://github.com/breadbbbb/rpf9-explorer) | indexed mode via an external local decoder; notes on the decoded layout |
+| [SentinelInteractive/0x52504639](https://github.com/SentinelInteractive/0x52504639) | independent cipher notes; does not publish or use key material |
+
+Our earlier 9/10-byte formula is a consequence of the trailer-section layout, not an entry record
+width (`docs/TOC-RPF9.md` §5). Our `tools/toc_unlock.py` now implements the exact decryption and
+column-store parser using only user-supplied key material; see `docs/TOC-UNLOCK.md`.
