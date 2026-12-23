@@ -12,7 +12,9 @@ un paquete de 209 GiB del que se tienen 22 archivos `.rpf` y 57 `.ttpf`.
 - Los primeros bytes después de la magia no son texto ni una tabla legible: la región
   posterior parece cifrada (entropía alta, sin nombres en claro en los primeros 2 MB).
 - En GTA V la tabla de contenidos de un RPF7 va cifrada con AES y las herramientas públicas
-  (OpenIV, CodeWalker) conocen esa clave. Para RPF9 no hay herramienta pública.
+  (OpenIV, CodeWalker) conocen esa clave. Ya existen herramientas públicas de RPF9 que descifran la
+  TOC usando tablas de cifrado y key blobs leídos en ejecución del ejecutable del usuario, o
+  aportados por el usuario; este repositorio no publica material de clave.
 
 ## Objetivo
 
@@ -130,8 +132,9 @@ nombre como hacía el motor original. El índice más este resolutor son esa cap
 | documento | qué mide |
 |---|---|
 | `docs/INDEX.es.md` | cobertura por archivo, por tipo y por contenedor, con los negativos |
-| `docs/RPF9.es.md` | cabecera del contenedor y geometría de la tabla (paso de 9 o 10 bytes, relleno a 16) |
-| `docs/TOC-RPF9.es.md` | empaquetado de entradas del TOC, conteo leído de la cabecera, validación 418/699/172 |
+| `docs/RPF9.es.md` | cabecera del contenedor, roles de campos pre/post descifrado y geometría del TOC |
+| `docs/TOC-RPF9.es.md` | TOC descifrado exacto: cabecera, cifrado CBC por etapas, secciones A–E, column store |
+| `docs/TOC-UNLOCK.es.md` | estado de la escena, uso de `tools/toc_unlock.py`, límite de material de clave y validación |
 | `docs/CONTENT-TREE.es.md` | acomodo del paquete: los 22 contenedores, carpetas `pack/`, sufijos de variante, casas de `ttdb` y el mapa dispositivo → archivo |
 | `docs/NAMES.es.md` | de dónde salen los nombres y la taxonomía de confianza |
 | `docs/PSIN.es.md` | la cadena de chunks PSIN, medida sobre streams retail |
@@ -158,12 +161,15 @@ uno necesita una parte distinta de lo que aquí se publica.
 | [ivall/xcl](https://github.com/ivall/xcl) | capa de compatibilidad, shaders RDNA2 a DXIL | 25,043 streams `sgd5_shader_dxbc`, el 100% con nombre, frente a las cifras 24,064 y 26,503 publicadas en otros lados |
 | [R0Y00/Xbox2Windows](https://github.com/R0Y00/Xbox2Windows) | investigación de recompilación estática | dónde viven los streams con textura por archivo, en conteos y sin nombres |
 | [omonkeyz/xbox-emulator](https://github.com/omonkeyz/xbox-emulator) | notas de progreso para correr los builds | el mapa del contenedor, para que las notas apunten a offsets y no a nombres de archivo |
+| [nineforge0/forge9](https://github.com/nineforge0/forge9) | toolkit RPF9 con descifrado/re-cifrado completo de TOC y key data aportada por el usuario | geometría y límites independientes, y referencia de implementación sin material de clave |
+| [0x000NULL/vicerpf](https://github.com/0x000NULL/vicerpf) | herramienta estilo OpenIV para RPF9 con extracción en ejecución de claves del ejecutable del usuario | hechos exactos del formato post-descifrado, contrastados por nuestro `tools/toc_unlock.py` |
 
 La regla es la misma para todos: hechos medidos y geometría, nunca el manifiesto de contenido.
 
 `docs/COMPARATIVA.es.md` pone nuestras mediciones de PSIN, contenedores anidados y geometría de la
-tabla al lado de tres implementaciones públicas de RPF9 (`rpf9-extract`, `PercyStar`, `rpf9`), leídas
-y nunca ejecutadas, con una etiqueta `[verified]`/`[hypothesis]` en cada afirmación.
+tabla al lado de tres implementaciones públicas de RPF9 (`rpf9-extract`, `PercyStar`, `rpf9`), con
+una actualización 2026-12 de la escena que cubre las herramientas que ya descifran la TOC (`rpf9`,
+`forge9`, `vicerpf`, `openRAGE`).
 
 ## Licencia
 

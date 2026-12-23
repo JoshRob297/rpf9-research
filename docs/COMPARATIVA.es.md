@@ -281,3 +281,22 @@ sobre 22 fixtures de cabecera (`raw/cabeceras/README.md:42`) y 122 cabeceras ani
   ventanas, no propiedades medidas del formato [hypothesis].
 - **`open-vfs`**, que nuestro documento de `PSIN` cita para el orden de la cadena, no se clonó ni se
   revisó aquí [verified].
+
+## Actualización 2026-12-21: la escena ya descifra la TOC
+
+La comparación de arriba se escribió sobre commits viejos en los que ninguno de los tres lectores
+descifraba la TOC. Desde entonces la escena pública superó el análisis solo-geométrico:
+
+| proyecto | estado sobre la TOC |
+|---|---|
+| [zeozeozeo/rpf9](https://github.com/zeozeozeo/rpf9) | actualizado a v0.2.0 con descifrado de TOC, key blobs/tablas en su repo y parser de column store/entradas |
+| [nineforge0/forge9](https://github.com/nineforge0/forge9) | descifrado y re-cifrado de TOC, repacks byte-idénticos, sistema de columnas, material de clave aportado por el usuario |
+| [0x000NULL/vicerpf](https://github.com/0x000NULL/vicerpf) | lectura exacta de TOC con tablas/claves extraídas en ejecución del ejecutable del usuario; `FORMAT.md` completo |
+| [Two-Play/openRAGE](https://github.com/Two-Play/openRAGE) PR #145 | lectura exacta de TOC con material de clave extraído del ejecutable del usuario (PR cerrado) |
+| [breadbbbb/rpf9-explorer](https://github.com/breadbbbb/rpf9-explorer) | modo indexado mediante decoder local externo; notas del layout decodificado |
+| [SentinelInteractive/0x52504639](https://github.com/SentinelInteractive/0x52504639) | notas independientes del cifrado; no publica ni usa material de clave |
+
+Nuestra fórmula previa de 9/10 bytes es consecuencia del layout de la sección trailer, no un ancho
+de registro de entrada (`docs/TOC-RPF9.es.md` §5). Nuestro `tools/toc_unlock.py` implementa ahora el
+descifrado exacto y el parser del column store usando solo material de clave aportado por el
+usuario; ver `docs/TOC-UNLOCK.es.md`.
